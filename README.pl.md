@@ -1,0 +1,117 @@
+# TidyScope — porządki na dysku dla Windows
+
+[English](README.md) | **Polski**
+
+Czytelny program do odzyskiwania miejsca na dysku. Pokazuje, **co** zajmuje miejsce, **co się stanie**, gdy to usuniesz,
+i **jak to przywrócić** — a decyzję zostawia Tobie. Nic nie jest usuwane bez Twojego potwierdzenia.
+
+Szczególnie przydatny dla programistów: znajduje stare `venv`, `node_modules`, pliki budowania, nieużywane pakiety
+Pythona i npm, emulatory Androida czy cache narzędzi — z datą ostatniego użycia przy każdej pozycji.
+
+Program jest dostępny **po polsku i po angielsku**. Przy pierwszym uruchomieniu wybiera język Windows; zmienisz go
+w każdej chwili w górnym pasku okna.
+
+> Program usuwa pliki. Domyślnie przenosi je do Kosza i zapisuje każdą operację w dzienniku, ale zanim
+> zatwierdzisz usunięcie, przeczytaj opis zaznaczonych pozycji.
+
+![Podsumowanie: ile miejsca możesz odzyskać i gdzie](docs/summary_pl.png)
+
+![Cache i narzędzia: przy każdej pozycji co to jest, co się stanie po usunięciu i jak to przywrócić](docs/caches_pl.png)
+
+## Pobierz
+
+Pobierz **`TidyScope.exe`** z [najnowszego wydania](https://github.com/Maciasssss/tidyscope/releases/latest) — jeden
+plik, bez instalacji i bez Pythona. Windows SmartScreen może ostrzec o nieznanym wydawcy (plik nie jest podpisany
+cyfrowo); wybierz *Więcej informacji → Uruchom mimo to* albo zbuduj .exe samodzielnie z kodu (opis niżej).
+
+## Co potrafi
+
+| Zakładka | Co robi |
+|---|---|
+| **Podsumowanie** | „Skanuj wszystko” jednym kliknięciem: ile miejsca możesz odzyskać, ile z tego bezpiecznie, w których kategoriach. „Zaznacz bezpieczne” zaznacza tylko zielone pozycje. |
+| **Gdzie jest miejsce** | Drzewo folderów posortowane według rozmiaru — od dysku w dół. Pokaż w Eksploratorze albo usuń do Kosza. |
+| **Cache i narzędzia** | Pliki tymczasowe, raporty błędów i zrzuty awarii, cache przeglądarek (Chrome, Edge) i narzędzi: pip, uv, Poetry, Hugging Face, PyTorch, npm, Yarn, Pub (Flutter), Gradle, NuGet, Go, Playwright, Cypress, Conda, Docker. Do tego stare wersje rozszerzeń edytorów i dane starych wersji IDE, emulatory i obrazy systemu Androida. W trybie administratora: pobrane aktualizacje Windows, Delivery Optimization, plik hibernacji i zmniejszanie dysków WSL/Docker (`.vhdx`). |
+| **Programowanie** | Foldery w projektach: `venv`, `node_modules`, pliki budowania Flutter/Dart i Rust, cache Godot i Unity. Nieużywane pakiety Pythona (sprawdza importy w Twoich projektach i datę ostatniego użycia), globalne pakiety npm, zainstalowane środowiska (Python, Node.js z nvm, Java, .NET, Rust, Flutter). |
+| **Programy** | Zainstalowane programy z rozmiarem i datą ostatniego uruchomienia (z Prefetch Windows i historii uruchomień Eksploratora). Filtry: nieużywane od 3 miesięcy / pół roku / roku, bez śladu uruchomienia. Odinstalowanie własnym deinstalatorem programu. Biblioteki potrzebne innym programom (Visual C++, .NET, sterowniki) są oznaczone na czerwono. |
+| **Duplikaty** | Identyczne pliki (porównanie zawartości) albo podobne zdjęcia. Automatyczne zaznaczanie: „zostaw oryginały”, najnowszą, najstarszą albo kopie w wybranym folderze. Podgląd zdjęć, zamiana kopii na dowiązania twarde (plik zostaje w obu miejscach, a miejsce zajmuje raz). |
+| **Największe pliki** | Lista największych plików na dysku (domyślnie z pominięciem folderów systemowych, programów i katalogów programistycznych). |
+| **Historia** | Dziennik wszystkich usunięć i licznik „łącznie odzyskano”. Przywracanie plików z Kosza dokładnie na swoje miejsce i ponowna instalacja odinstalowanych pakietów Pythona. |
+
+Poza tym: tryb jasny i ciemny, szukanie na każdej liście, menu „Zaznacz” według ryzyka lub wieku,
+opcjonalne przypomnienie raz w tygodniu (tylko powiadomienie — nigdy nie usuwa niczego samo).
+
+## Bezpieczeństwo
+
+* Każda pozycja ma ocenę ryzyka: **zielona** (program sam to odtworzy), **żółta** (przeczytaj i zdecyduj),
+  **czerwona** (ostrożnie). Czerwonych program nigdy nie zaznacza automatycznie.
+* Przy każdej pozycji: *co to jest*, *co się stanie, gdy usuniesz* i *jak przywrócić*.
+* Skanery pomijają foldery Windows, Program Files, AppData, repozytoria git i foldery zainstalowanych programów.
+* Lista **Chronione** — Twoje foldery, pliki i pakiety, których program nie ruszy.
+* Ostatnia linia obrony w samym usuwaniu: dysk, Windows, folder konta, Program Files i sam TidyScope
+  nie zostaną usunięte nawet przez pomyłkę.
+* Domyślnie **Kosz**, dziennik każdej operacji i przywracanie w zakładce Historia.
+
+## Wymagania
+
+* Windows — program jest testowany na Windows 11
+* [Python](https://www.python.org/downloads/) — testowany na wersji 3.13 (Tkinter jest w standardowym instalatorze)
+* opcjonalnie [Pillow](https://pypi.org/project/pillow/) — podgląd zdjęć i wyszukiwanie podobnych zdjęć
+  (bez niego reszta programu działa normalnie)
+
+## Jak uruchomić
+
+### Z kodu źródłowego
+
+```powershell
+git clone https://github.com/Maciasssss/tidyscope.git
+cd tidyscope
+python -m pip install pillow    # opcjonalnie
+```
+
+Potem dwuklik na **`Run TidyScope.bat`** (otwiera program bez okna konsoli) albo w terminalu:
+
+```powershell
+python -m tidyscope
+```
+
+Niektóre pozycje (aktualizacje Windows, plik hibernacji, dyski WSL) wymagają uprawnień administratora —
+program ma do tego przycisk **„Uruchom jako administrator”**.
+
+### Jako jeden plik `TidyScope.exe`
+
+Dwuklik na **`build_exe.bat`**. Skrypt tworzy osobne środowisko `.venv-build` (nie zaśmieca Twojego Pythona),
+sprawdza kod, uruchamia testy i dopiero gdy wszystko przejdzie, buduje `TidyScope.exe` w folderze projektu.
+Gotowy plik działa na komputerach bez zainstalowanego Pythona.
+
+### Testy
+
+```powershell
+python -m unittest discover -s tests -t . -v
+```
+
+albo dwuklik na `run_tests.bat`. Testy działają na plikach tymczasowych — nie dotykają Twoich plików,
+dziennika ani Kosza. Jeden z nich sprawdza, czy każdy tekst programu ma tłumaczenie na angielski.
+
+## Gdzie program zapisuje dane
+
+W swoim folderze (albo w `%LOCALAPPDATA%\TidyScope`, jeśli do folderu programu nie da się pisać):
+
+| Plik | Zawartość |
+|---|---|
+| `dziennik_usuniec.txt` | co, kiedy i jak zostało usunięte |
+| `odinstalowane_pakiety.txt` | odinstalowane pakiety Pythona i npm (do ponownej instalacji) |
+| `ustawienia.json` | język, motyw, lista Chronione, ostatnio wybrane foldery |
+| `ostatni_skan.json` | wynik ostatniego skanu do ekranu Podsumowanie |
+
+Te pliki są w `.gitignore` — to Twoje dane, nie część kodu.
+
+## Budowa programu
+
+Kod jest podzielony na warstwy (`ui` → `scanners` → `deletion` / `history` → `safety` → `utils`) i korzysta
+z kilku wzorców projektowych: strategia + fabryka (sposoby usuwania), metoda szablonowa, rejestr źródeł cache,
+repozytorium, fasada. Tłumaczenia leżą w `tidyscope/i18n`. Szczegóły oraz instrukcja dodawania nowego źródła
+i nowego języka: [ARCHITEKTURA.md](ARCHITEKTURA.md).
+
+## Licencja
+
+[MIT](LICENSE)

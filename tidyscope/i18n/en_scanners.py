@@ -1,0 +1,445 @@
+"""Tłumaczenia na angielski: skanery (nazwy pozycji, „co to jest”, „co się stanie”, „jak przywrócić”)."""
+
+TEXTS: dict[str, str] = {
+    # scanners/caches.py
+    "Następnym razem trzeba będzie pobrać to ponownie (potrzebny internet, chwilę dłużej).":
+        "It will have to be downloaded again next time (needs internet, takes a bit longer).",
+    "Pliki tymczasowe (Twoje konto)": "Temporary files (your account)",
+    "Śmieci po instalatorach i programach, nieruszane od ponad {TEMP_MIN_AGE_DAYS} dni.":
+        "Leftovers from installers and programs, untouched for over {TEMP_MIN_AGE_DAYS} days.",
+    "Nic — programy tworzą takie pliki na bieżąco. Pliki w użyciu zostaną pominięte.":
+        "Nothing — programs create these files as they go. Files in use will be skipped.",
+    "Pliki tymczasowe Windows": "Windows temporary files",
+    "Pliki tymczasowe systemu, nieruszane od ponad {TEMP_MIN_AGE_DAYS} dni.":
+        "System temporary files, untouched for over {TEMP_MIN_AGE_DAYS} days.",
+    "Nic. Bez uprawnień administratora część plików zostanie pominięta.":
+        "Nothing. Without administrator rights some files will be skipped.",
+    "Cache pip (Python)": "pip cache (Python)",
+    "Paczki Pythona pobrane przez pip install.": "Python packages downloaded by pip install.",
+    "Cache uv (Python)": "uv cache (Python)",
+    "Paczki pobrane przez menedżer pakietów uv.": "Packages downloaded by the uv package manager.",
+    "Cache Poetry (Python)": "Poetry cache (Python)",
+    "Paczki pobrane przez Poetry.": "Packages downloaded by Poetry.",
+    "Modele i dane Hugging Face": "Hugging Face models and data",
+    "Pobrane modele AI i zbiory danych.": "Downloaded AI models and datasets.",
+    "Programy, które z nich korzystają, pobiorą je ponownie — to mogą być gigabajty.":
+        "Programs that use them will download them again — this can be gigabytes.",
+    "Pobiorą się automatycznie przy następnym użyciu modelu (potrzebny internet).":
+        "They will be downloaded automatically the next time the model is used (needs internet).",
+    "Cache PyTorch": "PyTorch cache",
+    "Pobrane wagi modeli PyTorch.": "Downloaded PyTorch model weights.",
+    "Skrypty pobiorą wagi ponownie przy następnym uruchomieniu.":
+        "Scripts will download the weights again the next time they run.",
+    "Cache pre-commit": "pre-commit cache",
+    "Środowiska narzędzia pre-commit.": "Environments of the pre-commit tool.",
+    "Cache npm (Node.js)": "npm cache (Node.js)",
+    "Paczki pobrane przez npm install.": "Packages downloaded by npm install.",
+    "Cache Yarn (Node.js)": "Yarn cache (Node.js)",
+    "Paczki pobrane przez Yarn.": "Packages downloaded by Yarn.",
+    "Cache Cypress": "Cypress cache",
+    "Programy testowe pobrane przez Cypress.": "Test runner binaries downloaded by Cypress.",
+    "Testy Cypress nie ruszą, dopóki nie pobierzesz go ponownie.":
+        "Cypress tests won't run until you download it again.",
+    "Cache Pub (Dart/Flutter)": "Pub cache (Dart/Flutter)",
+    "Paczki Dart/Flutter pobrane przez flutter pub get.": "Dart/Flutter packages downloaded by flutter pub get.",
+    "Projekty Fluttera trzeba będzie odświeżyć poleceniem „flutter pub get”. Narzędzia zainstalowane przez "
+    "„dart pub global activate” znikną.":
+        "Flutter projects will need a “flutter pub get”. Tools installed with “dart pub global activate” "
+        "will be removed.",
+    "flutter pub get w każdym projekcie.": "flutter pub get in each project.",
+    "Cache Gradle (Android/Java)": "Gradle cache (Android/Java)",
+    "Biblioteki Androida/Javy pobrane przez Gradle.": "Android/Java libraries downloaded by Gradle.",
+    "Następna kompilacja projektu Android/Flutter pobierze je od nowa i potrwa dłużej.":
+        "The next Android/Flutter build will download them again and take longer.",
+    "Pobrane wersje Gradle": "Downloaded Gradle versions",
+    "Pełne wersje programu Gradle (np. gradle-9.3.1).": "Full Gradle distributions (e.g. gradle-9.3.1).",
+    "Projekt pobierze swoją wersję Gradle przy następnej kompilacji (ok. 150 MB na wersję).":
+        "A project will download its Gradle version on the next build (about 150 MB per version).",
+    "Logi Gradle": "Gradle logs",
+    "Dzienniki działania procesów Gradle.": "Logs of Gradle daemon processes.",
+    "Nic — to tylko logi.": "Nothing — these are just logs.",
+    "Cache NuGet (.NET)": "NuGet cache (.NET)",
+    "Paczki .NET.": ".NET packages.",
+    "Cache Go": "Go cache",
+    "Cache kompilatora Go.": "Go compiler cache.",
+    "Następna kompilacja potrwa dłużej.": "The next build will take longer.",
+    "Przeglądarki Playwright": "Playwright browsers",
+    "Przeglądarki (Chromium itp.) pobrane przez Playwright do automatyzacji i testów.":
+        "Browsers (Chromium etc.) downloaded by Playwright for automation and testing.",
+    "Skrypty Playwright nie ruszą, dopóki nie pobierzesz przeglądarek ponownie.":
+        "Playwright scripts won't run until you download the browsers again.",
+    "python -m playwright install  (albo: npx playwright install)":
+        "python -m playwright install  (or: npx playwright install)",
+    "Zrzuty awarii programów": "Program crash dumps",
+    "Pliki .dmp tworzone, gdy program się wysypie.": ".dmp files created when a program crashes.",
+    "Nic — przydają się tylko twórcom tych programów.": "Nothing — they are only useful to the program's developers.",
+    "Raporty błędów Windows": "Windows error reports",
+    "Archiwum raportów o awariach.": "Archive of crash reports.",
+    "Nic — Windows już je wysłał albo nie są potrzebne.": "Nothing — Windows has already sent them or doesn't need them.",
+    "Cache przeglądarki Chrome": "Chrome browser cache",
+    "Zapisane kawałki stron internetowych.": "Saved pieces of websites.",
+    "Strony załadują się raz trochę wolniej. Hasła, historia i zakładki ZOSTAJĄ. Najlepiej zamknij Chrome.":
+        "Websites will load a bit slower once. Passwords, history and bookmarks STAY. Best to close Chrome first.",
+    "Cache przeglądarki Edge": "Edge browser cache",
+    "Strony załadują się raz trochę wolniej. Hasła, historia i zakładki ZOSTAJĄ. Najlepiej zamknij Edge.":
+        "Websites will load a bit slower once. Passwords, history and bookmarks STAY. Best to close Edge first.",
+    "Liczę: {name}…": "Measuring: {name}…",
+
+    # scanners/dev_environment.py
+    "Wczytuję pakiety Pythona: {python}": "Loading Python packages: {python}",
+    "nieznany błąd": "unknown error",
+    "Szukam projektów…": "Looking for projects…",
+
+    # scanners/devtools.py
+    "Liczę stare rozszerzenia {editor}…": "Measuring old {editor} extensions…",
+    "Stare wersje rozszerzeń {editor} ({count})": "Old {editor} extension versions ({count})",
+    "Starsze wersje rozszerzeń, które {editor} zostawił po aktualizacji: {names}":
+        "Older extension versions that {editor} left behind after updating: {names}",
+    "Nic — {editor} używa nowszych wersji. Najlepiej zamknij {editor2} przed usuwaniem.":
+        "Nothing — {editor} uses the newer versions. Best to close {editor2} before deleting.",
+    "Nie trzeba — używane wersje zostają.": "No need — the versions in use stay.",
+    "Liczę: {nice} {v}…": "Measuring: {nice} {v}…",
+    "Dane starej wersji {nice} {v}": "Data of the old version {nice} {v}",
+    "Ustawienia, logi i cache wersji {v}. Masz już nowszą wersję {nv}, która ma własne dane.":
+        "Settings, logs and cache of version {v}. You already have the newer version {nv}, which has its own data.",
+    "Jeśli nadal uruchamiasz {nice} {v}, straci swoje ustawienia. Nowsza wersja {nv} działa dalej.":
+        "If you still run {nice} {v}, it will lose its settings. The newer version {nv} keeps working.",
+    "Nie da się odtworzyć ustawień starej wersji (nowsza ma swoje).":
+        "The old version's settings cannot be restored (the newer one has its own).",
+    "Liczę emulator: {name}": "Measuring emulator: {name}",
+    "Wirtualny telefon do testowania aplikacji ({value}).": "Virtual phone for testing apps ({value}).",
+    " Od dawna nieużywany — prawdopodobnie zbędny.": " Not used for a long time — probably unnecessary.",
+    "Emulator zniknie razem z zainstalowanymi w nim aplikacjami i danymi. Zamknij go przed usuwaniem.":
+        "The emulator will be removed together with the apps and data installed in it. Close it before deleting.",
+    "Android Studio → Device Manager → Create Virtual Device (utworzysz nowy, pusty).":
+        "Android Studio → Device Manager → Create Virtual Device (creates a new, empty one).",
+    "Liczę obraz systemu: {label}": "Measuring system image: {label}",
+    "Przestaną się uruchamiać emulatory: {join}.": "These emulators will stop starting: {join}.",
+    "Nic — żaden z Twoich emulatorów z niego nie korzysta.": "Nothing — none of your emulators uses it.",
+    "Obraz systemu {label}": "System image {label}",
+    "Obraz systemu Android, z którego Android Studio buduje emulatory.":
+        "Android system image that Android Studio builds emulators from.",
+    "Android Studio → SDK Manager → SDK Platforms → „Show Package Details” → zaznacz obraz systemu.":
+        "Android Studio → SDK Manager → SDK Platforms → “Show Package Details” → tick the system image.",
+    "Liczę cache Conda…": "Measuring the Conda cache…",
+    "Cache pakietów Conda": "Conda package cache",
+    "Pobrane archiwa i pakiety Conda (rozmiar to górna granica).":
+        "Downloaded Conda archives and packages (the size is an upper limit).",
+    "conda usunie tylko to, czego nie używa żadne środowisko (polecenie: conda clean --all).":
+        "conda will only remove what no environment uses (command: conda clean --all).",
+    "Pobierze się przy następnej instalacji.": "It will be downloaded on the next install.",
+    "Pytam Dockera o zajęte miejsce…": "Asking Docker how much space it uses…",
+    " Uwaga: Docker Desktop trzyma dane w pliku dysku WSL — Windows może pokazać wolne miejsce dopiero po jego "
+    "zmniejszeniu (Docker Desktop → Troubleshoot → Clean / Purge data).":
+        " Note: Docker Desktop keeps its data in a WSL disk file — Windows may only show the free space after that "
+        "file is compacted (Docker Desktop → Troubleshoot → Clean / Purge data).",
+    "Cache budowania Docker": "Docker build cache",
+    "Warstwy pośrednie zapisane podczas budowania obrazów (docker build).":
+        "Intermediate layers saved while building images (docker build).",
+    "Odtworzy się przy następnym docker build.": "It will be recreated on the next docker build.",
+    "Następne budowanie obrazów potrwa dłużej.": "The next image build will take longer.",
+    "Nieużywane obrazy Docker": "Unused Docker images",
+    "Obrazy, z których nie korzysta żaden kontener.": "Images not used by any container.",
+    "docker pull <nazwa obrazu>": "docker pull <image name>",
+    "Trzeba będzie je ponownie pobrać (docker pull) albo zbudować.":
+        "They will have to be pulled (docker pull) or built again.",
+
+    # scanners/duplicates.py
+    "Przeglądam": "Scanning",
+    "Porównuję zawartość plików: {done}/{total}": "Comparing file contents: {done}/{total}",
+    "Porównuję zawartość plików: {done}/{total} — {basename}": "Comparing file contents: {done}/{total} — {basename}",
+    "Zamieniam na dowiązania: {value}/{count}  {copy}": "Replacing with links: {value}/{count}  {copy}",
+    "{basename}: leży na innym dysku niż oryginał": "{basename}: is on a different drive than the original",
+    "{basename}: OneDrive nie obsługuje dowiązań — pominięto": "{basename}: OneDrive doesn't support links — skipped",
+    "{basename}: plik programu albo systemu — nie łączę go z innymi":
+        "{basename}: a program or system file — not linking it with others",
+    "{basename}: plik zmienił się od czasu szukania": "{basename}: the file changed since the search",
+
+    # scanners/large_files.py
+    "obraz płyty": "disc image",
+    "instalator / program": "installer / program",
+    "archiwum": "archive",
+    "wideo": "video",
+    "audio": "audio",
+    "zdjęcie / grafika": "photo / image",
+    "dysk maszyny wirtualnej": "virtual machine disk",
+    "model AI": "AI model",
+    "kopia zapasowa": "backup",
+    "zrzut pamięci": "memory dump",
+    "log": "log",
+    "dokument": "document",
+    "poczta Outlook": "Outlook mail",
+    "Nic ważnego — to zapis pamięci po awarii programu, potrzebny tylko do diagnozy.":
+        "Nothing important — it's a memory snapshot after a program crash, only needed for diagnostics.",
+    "Nic ważnego — to dziennik działania programu.": "Nothing important — it's a program's activity log.",
+    "Jeśli program jest już zainstalowany, instalator nie jest potrzebny. Jeśli to program „przenośny” "
+    "(bez instalacji), przestanie działać.":
+        "If the program is already installed, the installer isn't needed. If it's a “portable” program "
+        "(no installation), it will stop working.",
+    "Zniknie obraz płyty (np. instalacja systemu albo gry). Zwykle da się go pobrać ponownie.":
+        "The disc image will be gone (e.g. an OS or game installer). It can usually be downloaded again.",
+    "Zniknie archiwum. Sprawdź, czy masz jego zawartość rozpakowaną.":
+        "The archive will be gone. Check that you have its contents extracted.",
+    "Zniknie model AI. Zwykle da się go pobrać ponownie, ale bywa duży.":
+        "The AI model will be gone. It can usually be downloaded again, but it may be large.",
+    "Zniknie kopia zapasowa — upewnij się, że już jej nie potrzebujesz.":
+        "The backup will be gone — make sure you no longer need it.",
+
+    # scanners/programs.py
+    "Czytam listę zainstalowanych programów…": "Reading the list of installed programs…",
+    "Liczę rozmiar: {name}": "Measuring size: {name}",
+    "Nieznany wydawca": "Unknown publisher",
+    "wersja {version}": "version {version}",
+    "zainstalowany {fromtimestamp:%Y-%m-%d}": "installed {fromtimestamp:%Y-%m-%d}",
+    "data instalacji nieznana": "install date unknown",
+    "Inne programy mogą go potrzebować — usuwaj tylko, jeśli wiesz, że jest zbędny. ":
+        "Other programs may need it — remove it only if you know it's unnecessary. ",
+    "Program zostanie odinstalowany jego własnym deinstalatorem (to on zapyta o potwierdzenie).":
+        "The program will be removed by its own uninstaller (which will ask for confirmation).",
+    "Zainstaluj ponownie ze strony producenta albo ze sklepu Microsoft Store.":
+        "Reinstall it from the vendor's website or from the Microsoft Store.",
+
+    # scanners/projects.py
+    "Środowisko Python (venv)": "Python environment (venv)",
+    "Osobna instalacja Pythona {version} z pakietami dla tego projektu.":
+        "A separate Python {version} installation with packages for this project.",
+    "Python {version} — ZEPSUTE: Python, z którego powstało, już nie istnieje":
+        "Python {version} — BROKEN: the Python it was created from no longer exists",
+    "Nic — to środowisko i tak już nie działa.": "Nothing — this environment doesn't work anyway.",
+    "python -m venv .venv, potem pip install -r requirements.txt":
+        "python -m venv .venv, then pip install -r requirements.txt",
+    "Python {version} — projekt ma listę pakietów": "Python {version} — the project has a package list",
+    "Projekt nie uruchomi się, dopóki nie odtworzysz środowiska. Na wszelki wypadek zapiszę listę pakietów do "
+    "requirements_tidyscope_backup.txt.":
+        "The project won't run until you recreate the environment. Just in case, I'll save the package list to "
+        "requirements_tidyscope_backup.txt.",
+    "python -m venv .venv, potem .venv\\Scripts\\pip install -r requirements.txt":
+        "python -m venv .venv, then .venv\\Scripts\\pip install -r requirements.txt",
+    "Python {version} — brak pliku requirements.txt": "Python {version} — no requirements.txt file",
+    "Projekt nie uruchomi się bez środowiska, a nie ma listy jego pakietów. Przed usunięciem zapiszę ją do "
+    "requirements_tidyscope_backup.txt w folderze projektu.":
+        "The project won't run without the environment, and it has no package list. Before deleting, I'll save "
+        "one to requirements_tidyscope_backup.txt in the project folder.",
+    "python -m venv .venv, potem .venv\\Scripts\\pip install -r requirements_tidyscope_backup.txt":
+        "python -m venv .venv, then .venv\\Scripts\\pip install -r requirements_tidyscope_backup.txt",
+    "ostatnie uruchomienie Pythona z tego środowiska": "last time Python from this environment ran",
+    " — nieużywane od {value}": " — unused since {value}",
+    "Przeszukuję: {cur}": "Searching: {cur}",
+    "ostatnie wczytanie paczek przez Node.js": "last time Node.js loaded these packages",
+    "ostatnia kompilacja / zmiana tych plików": "last build / change of these files",
+    "Paczki Node.js (node_modules)": "Node.js packages (node_modules)",
+    "Odtworzysz poleceniem: npm install": "Restore with: npm install",
+    " (brak pliku package-lock)": " (no package-lock file)",
+    "Biblioteki JavaScript pobrane dla tego projektu.": "JavaScript libraries downloaded for this project.",
+    "Projekt nie uruchomi się, dopóki nie wpiszesz „npm install”.": "The project won't run until you type “npm install”.",
+    " Bez pliku package-lock.json mogą się pobrać trochę inne wersje.":
+        " Without a package-lock.json file, slightly different versions may be downloaded.",
+    "npm install  (w folderze projektu)": "npm install  (in the project folder)",
+    "Pliki budowania Flutter/Dart": "Flutter/Dart build files",
+    "Odtworzą się przy: flutter pub get / flutter run": "Recreated by: flutter pub get / flutter run",
+    "Skompilowane wersje aplikacji (np. pliki .apk) i pliki pośrednie.":
+        "Compiled app builds (e.g. .apk files) and intermediate files.",
+    "Następne uruchomienie projektu skompiluje go od nowa (pierwszy raz potrwa dłużej).":
+        "The next run will rebuild the project from scratch (the first time takes longer).",
+    "flutter pub get, potem flutter run — odtworzą się same.": "flutter pub get, then flutter run — they come back by themselves.",
+    "Pliki budowania Rust (target)": "Rust build files (target)",
+    "Odtworzą się przy: cargo build": "Recreated by: cargo build",
+    "Skompilowane pliki projektu Rust.": "Compiled files of a Rust project.",
+    "Cache importu Godot (.godot)": "Godot import cache (.godot)",
+    "Godot odtworzy go przy otwarciu projektu": "Godot recreates it when the project is opened",
+    "Zaimportowane zasoby gry.": "Imported game assets.",
+    "Pierwsze otwarcie projektu w Godocie potrwa dłużej.": "The first time you open the project in Godot will take longer.",
+    "Otwórz projekt w Godocie — odtworzy się sam.": "Open the project in Godot — it will be recreated.",
+    "Cache Unity (Library, Temp, obj)": "Unity cache (Library, Temp, obj)",
+    "Unity odtworzy je przy otwarciu projektu": "Unity recreates them when the project is opened",
+    "Zaimportowane zasoby i pliki pośrednie Unity.": "Imported assets and intermediate Unity files.",
+    "Pierwsze otwarcie projektu w Unity może potrwać nawet kilkadziesiąt minut.":
+        "The first time you open the project in Unity may take tens of minutes.",
+    "Otwórz projekt w Unity — odtworzy się sam.": "Open the project in Unity — it will be recreated.",
+    "Liczę rozmiar: {value}": "Measuring size: {value}",
+    "(w całym przeszukanym folderze)": "(across the whole searched folder)",
+    "Liczę rozmiar folderów __pycache__…": "Measuring __pycache__ folders…",
+    "Foldery __pycache__ ({count} szt.)": "__pycache__ folders ({count})",
+    "Skompilowany Python – odtworzy się sam": "Compiled Python – recreated automatically",
+    "Skompilowane wersje skryptów Pythona, tworzone automatycznie.":
+        "Compiled versions of Python scripts, created automatically.",
+    "Nic — Python utworzy je ponownie przy uruchomieniu skryptów.":
+        "Nothing — Python recreates them when the scripts run.",
+    "Cache narzędzi Python ({count} szt.)": "Python tool caches ({count})",
+    "Pamięć podręczna narzędzi do testów i sprawdzania kodu.": "Caches of testing and code-checking tools.",
+    "Nic — następne uruchomienie testów potrwa odrobinę dłużej.": "Nothing — the next test run will take a little longer.",
+
+    # scanners/python_packages.py
+    "Szukam importów w Twoim kodzie: {count} plików…  {cur}": "Looking for imports in your code: {count} files…  {cur}",
+    "Narzędzie do instalowania pakietów — zostaw": "Package installer tool — keep it",
+    "Bez niego nie zainstalujesz ani nie usuniesz żadnego pakietu.":
+        "Without it you can't install or remove any package.",
+    "W starym kodzie ({where}) — Python nie ładował go: {when}": "In old code ({where}) — Python hasn't loaded it: {when}",
+    "Importują go Twoje pliki (np. {file}), ale Python nie ładował go: {when}. Jeśli tych skryptów już nie "
+    "uruchamiasz, możesz go usunąć.":
+        "Your files import it (e.g. {file}), but Python hasn't loaded it: {when}. If you no longer run those "
+        "scripts, you can remove it.",
+    "Używany w Twoim kodzie: {where}": "Used in your code: {where}",
+    "Przestaną działać Twoje pliki, które go importują, np. {file}": "Your files that import it will stop working, e.g. {file}",
+    "Kod go nie importuje, ale Python ładował go {when}": "Not imported by your code, but Python loaded it {when}",
+    "Żaden Twój plik go nie importuje, a mimo to Python ładował go {when} — może go używać jakieś narzędzie albo "
+    "skrypt spoza przeszukanego folderu. Sprawdź, zanim usuniesz.":
+        "None of your files import it, yet Python loaded it {when} — some tool or a script outside the searched "
+        "folder may use it. Check before removing.",
+    "NIEUŻYWANY — potrzebny tylko nieużywanym: {short}": "UNUSED — needed only by unused: {short}",
+    "Twój kod z niego nie korzysta. Przestaną działać tylko pakiety, których też nie używasz: {short}.":
+        "Your code doesn't use it. Only packages you don't use either will stop working: {short}.",
+    "NIEUŻYWANY w kodzie — ma też polecenie „{command}”": "UNUSED in code — it also has the “{command}” command",
+    "Żaden Twój plik go nie importuje. Przestaną działać jego polecenia w terminalu: {commands}.":
+        "None of your files import it. Its terminal commands will stop working: {commands}.",
+    "OSIEROCONY i nieużywany": "ORPHANED and unused",
+    "Nic — żaden pakiet go nie potrzebuje i żaden Twój plik go nie importuje.":
+        "Nothing — no package needs it and none of your files import it.",
+    "NIEUŻYWANY — żaden Twój plik go nie importuje": "UNUSED — none of your files import it",
+    "W przeszukanym folderze nic go nie importuje. Jeśli używasz go w skryptach gdzie indziej, przestaną działać.":
+        "Nothing in the searched folder imports it. If you use it in scripts elsewhere, they will stop working.",
+    "Potrzebny dla: {short}": "Needed by: {short}",
+    "Przestaną działać pakiety, które go potrzebują: {names}.": "Packages that need it will stop working: {names}.",
+    "Zainstalowany przez Ciebie — nic od niego nie zależy": "Installed by you — nothing depends on it",
+    "Przestaną działać Twoje skrypty, które go importują (inne pakiety go nie potrzebują).":
+        "Your scripts that import it will stop working (other packages don't need it).",
+    "OSIEROCONY — była to zależność, ale nic już go nie używa": "ORPHANED — it was a dependency, but nothing uses it now",
+    "Nic — żaden inny pakiet go nie używa, a Ty nie instalowałeś go bezpośrednio.":
+        "Nothing — no other package uses it and you didn't install it directly.",
+    "Nic od niego nie zależy": "Nothing depends on it",
+    "Przestaną działać skrypty, które go importują.": "Scripts that import it will stop working.",
+
+    # scanners/similar_photos.py
+    "Do szukania podobnych zdjęć potrzebna jest biblioteka Pillow (jest dołączona do TidyScope.exe; w Pythonie: "
+    "pip install pillow).":
+        "Finding similar photos needs the Pillow library (it is bundled with TidyScope.exe; in Python: "
+        "pip install pillow).",
+    "Szukam zdjęć": "Looking for photos",
+    "Porównuję wygląd zdjęć: {value}/{count}": "Comparing how photos look: {value}/{count}",
+
+    # scanners/space.py
+    "System Windows (rozmiar trochę zawyżony — część plików to dowiązania liczone kilka razy).":
+        "Windows system (size slightly overstated — some files are links counted several times).",
+    "Nie usuwaj ręcznie. Miejsce odzyskasz w Ustawienia → System → Magazyn → Pliki tymczasowe.":
+        "Don't delete by hand. Free up space in Settings → System → Storage → Temporary files.",
+    "Magazyn składników Windows (kopie plików systemowych).": "Windows component store (copies of system files).",
+    "Nie usuwaj ręcznie — zmniejsza go Oczyszczanie dysku → „Oczyść pliki systemowe”.":
+        "Don't delete by hand — Disk Cleanup → “Clean up system files” shrinks it.",
+    "Pobrane aktualizacje Windows.": "Downloaded Windows updates.",
+    "Wyczyścisz w Ustawienia → System → Magazyn → Pliki tymczasowe → Oczyszczanie Windows Update.":
+        "Clean it in Settings → System → Storage → Temporary files → Windows Update Cleanup.",
+    "Instalatory zainstalowanych programów.": "Installers of installed programs.",
+    "Nie usuwaj ręcznie — programy mogłyby przestać się aktualizować i odinstalowywać.":
+        "Don't delete by hand — programs could stop updating and uninstalling.",
+    "Zainstalowane programy.": "Installed programs.",
+    "Niepotrzebne programy odinstaluj w Ustawienia → Aplikacje.": "Uninstall programs you don't need in Settings → Apps.",
+    "Zainstalowane programy (32-bitowe).": "Installed programs (32-bit).",
+    "Wspólne dane programów.": "Shared program data.",
+    "Nie usuwaj ręcznie.": "Don't delete by hand.",
+    "Konta użytkowników.": "User accounts.",
+    "Rozwiń swój folder, żeby zobaczyć, co w nim zajmuje miejsce.": "Expand your folder to see what takes up space in it.",
+    "Dane i ustawienia programów na Twoim koncie.": "Program data and settings in your account.",
+    "Cache z AppData wyczyścisz w zakładce „Cache i narzędzia”.": "Clean AppData caches in the “Caches & tools” tab.",
+    "Kosz.": "Recycle Bin.",
+    "Opróżnisz go przyciskiem „Opróżnij Kosz…” na górze okna.":
+        "Empty it with the “Empty Recycle Bin…” button at the top of the window.",
+    "Punkty przywracania systemu.": "System restore points.",
+    "Ich rozmiar ustawisz w: Panel sterowania → Ochrona systemu → Konfiguruj.":
+        "Set their size in: Control Panel → System Protection → Configure.",
+    "Pliki tymczasowe.": "Temporary files.",
+    "Wyczyścisz je w zakładce „Cache i narzędzia”.": "Clean them in the “Caches & tools” tab.",
+    "Pobrane pliki.": "Downloaded files.",
+    "Często leżą tu zapomniane instalatory — zobacz zakładkę „Największe pliki”.":
+        "Forgotten installers often sit here — see the “Largest files” tab.",
+    "Pulpit.": "Desktop.",
+    "Dokumenty.": "Documents.",
+    "Muzyka.": "Music.",
+    "Wideo.": "Videos.",
+    "Obrazy i zdjęcia.": "Pictures and photos.",
+    "Sprawdź powtórzone zdjęcia w zakładce „Duplikaty”.": "Check for repeated photos in the “Duplicates” tab.",
+    "Pliki OneDrive.": "OneDrive files.",
+    "Pliki „tylko w chmurze” nie zajmują dysku i nie są tu liczone.":
+        "“Online-only” files don't take up disk space and aren't counted here.",
+    "Emulatory Androida.": "Android emulators.",
+    "Pojedyncze emulatory usuniesz w zakładce „Cache i narzędzia”.": "Remove individual emulators in the “Caches & tools” tab.",
+    "Cache i pobrane wersje Gradle (Android/Java).": "Gradle cache and downloaded versions (Android/Java).",
+    "Wyczyścisz w zakładce „Cache i narzędzia”.": "Clean it in the “Caches & tools” tab.",
+    "Cache różnych narzędzi (np. modele AI).": "Caches of various tools (e.g. AI models).",
+    "Zobacz zakładkę „Cache i narzędzia”.": "See the “Caches & tools” tab.",
+    "Rozszerzenia edytora VS Code.": "VS Code extensions.",
+    "Stare wersje rozszerzeń pokaże zakładka „Cache i narzędzia”.": "The “Caches & tools” tab shows old extension versions.",
+    "Paczki Node.js projektu.": "The project's Node.js packages.",
+    "Usuniesz je w zakładce „Programowanie” (odtworzysz: npm install).":
+        "Remove them in the “Development” tab (restore with: npm install).",
+    "Środowisko Pythona projektu.": "The project's Python environment.",
+    "Usuniesz je w zakładce „Programowanie”.": "Remove it in the “Development” tab.",
+    "Prawdopodobnie Flutter SDK.": "Probably the Flutter SDK.",
+    "Nie usuwaj, jeśli robisz aplikacje we Flutterze.": "Don't delete it if you build Flutter apps.",
+    "Prawdopodobnie Android SDK.": "Probably the Android SDK.",
+    "Obrazy emulatorów usuniesz w zakładce „Cache i narzędzia”.": "Remove emulator images in the “Caches & tools” tab.",
+    "Przeglądarki Playwright.": "Playwright browsers.",
+    "Cache pip (Python).": "pip cache (Python).",
+    "Cache npm (Node.js).": "npm cache (Node.js).",
+    "Dane Dockera.": "Docker data.",
+    "Nieużywane obrazy usuniesz w zakładce „Cache i narzędzia” (gdy Docker działa).":
+        "Remove unused images in the “Caches & tools” tab (while Docker is running).",
+    "Zrzuty awarii programów.": "Program crash dumps.",
+    "Gry ze Steam.": "Steam games.",
+    "Gry odinstalujesz w Steamie.": "Uninstall games in Steam.",
+    "Gry z aplikacji Xbox / Microsoft Store.": "Games from the Xbox app / Microsoft Store.",
+    "Gry odinstalujesz w aplikacji Xbox albo w Ustawienia → Aplikacje.": "Uninstall games in the Xbox app or in Settings → Apps.",
+    "Dyski Linuksa (WSL) albo Dockera.": "Linux (WSL) or Docker disks.",
+    "Usuwaj przez Docker Desktop (Troubleshoot → Clean / Purge data) albo polecenia wsl — nie ręcznie.":
+        "Remove through Docker Desktop (Troubleshoot → Clean / Purge data) or wsl commands — not by hand.",
+    "Plik wymiany pamięci Windows.": "Windows page file.",
+    "Nie usuwaj — Windows go potrzebuje.": "Don't delete — Windows needs it.",
+    "Plik hibernacji.": "Hibernation file.",
+    "Jeśli nie używasz hibernacji: w terminalu administratora wpisz  powercfg /h off":
+        "If you don't use hibernation: in an administrator terminal type  powercfg /h off",
+    "Ustawienia i cache środowiska programistycznego.": "Settings and cache of a development environment.",
+    "Stare wersje pokaże zakładka „Cache i narzędzia”.": "The “Caches & tools” tab shows old versions.",
+    "Liczę rozmiary folderów: {count} plików…  {cur}": "Measuring folder sizes: {count} files…  {cur}",
+
+    # scanners/toolchains.py
+    "Pakiety npm: {d}": "npm packages: {d}",
+    "Odinstalujesz w Ustawienia → Aplikacje → Zainstalowane aplikacje.":
+        "Uninstall in Settings → Apps → Installed apps.",
+    "Liczę: {name}": "Measuring: {name}",
+    "nvm uninstall — usunie tę wersję Node.js.": "nvm uninstall — removes this Node.js version.",
+    "rustup toolchain uninstall — usunie tę wersję Rusta.": "rustup toolchain uninstall — removes this Rust version.",
+    "Usuń folder ręcznie tylko wtedy, gdy nie robisz już aplikacji we Flutterze.":
+        "Delete the folder by hand only if you no longer build Flutter apps.",
+
+    # scanners/walk.py
+    "{label}: {count} plików…  {cur}": "{label}: {count} files…  {cur}",
+
+    # scanners/windows_cleanup.py
+    " Wymaga uruchomienia TidyScope jako administrator.": " Requires running TidyScope as administrator.",
+    "Liczę pobrane aktualizacje Windows…": "Measuring downloaded Windows updates…",
+    "Pobrane aktualizacje Windows": "Downloaded Windows updates",
+    "Pliki instalacyjne aktualizacji, które Windows już zainstalował.":
+        "Installation files of updates that Windows has already installed.",
+    "Nic — Windows pobierze ponownie to, czego jeszcze potrzebuje.":
+        "Nothing — Windows will download again whatever it still needs.",
+    "Liczę cache Delivery Optimization…": "Measuring the Delivery Optimization cache…",
+    "Cache Delivery Optimization": "Delivery Optimization cache",
+    "Kawałki aktualizacji, które Windows trzyma, żeby dzielić się nimi z innymi komputerami.":
+        "Pieces of updates that Windows keeps to share with other computers.",
+    "Nic ważnego — aktualizacje po prostu pobiorą się z internetu.":
+        "Nothing important — updates will simply download from the internet.",
+    "Plik hibernacji (hiberfil.sys)": "Hibernation file (hiberfil.sys)",
+    "Zapis pamięci RAM na dysku — do hibernacji i szybkiego uruchamiania.":
+        "A copy of RAM on disk — used for hibernation and Fast Startup.",
+    "Wyłączy hibernację i „szybkie uruchamianie”. Komputer po wyłączeniu będzie startował odrobinę wolniej.":
+        "Turns off hibernation and “Fast Startup”. After a shutdown the computer will start a little slower.",
+    "W terminalu administratora: powercfg /hibernate on": "In an administrator terminal: powercfg /hibernate on",
+    "Linux (WSL)": "Linux (WSL)",
+    "Dysk {owner}: {name}": "{owner} disk: {name}",
+    "Plik dysku {owner}. Rośnie, gdy coś zapisujesz, ale sam się nie zmniejsza po usunięciu danych — zmniejszenie "
+    "odzyska tylko to puste miejsce (rozmiar to górna granica).":
+        "The {owner} disk file. It grows as you write data but doesn't shrink by itself when data is deleted — "
+        "compacting only reclaims that empty space (the size is an upper limit).",
+    "Na chwilę zamknę WSL i {owner}; Twoje dane w środku zostają. Zamknij Docker Desktop przed startem.":
+        "I'll briefly shut down WSL and {owner}; your data inside stays. Close Docker Desktop before starting.",
+    "Nic nie znika — to tylko zmniejszenie pliku.": "Nothing is removed — the file is only compacted.",
+}

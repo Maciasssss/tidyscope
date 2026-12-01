@@ -1,0 +1,19 @@
+# Your data - the program saves it next to itself; it never goes into the repository
+# (the file names stay Polish so data from earlier versions keeps loading)
+dziennik_usuniec.txt
+odinstalowane_pakiety.txt
+ustawienia.json
+ostatni_skan.json
+
+# Build output - build_exe.bat recreates it
+TidyScope.exe
+Sprzatacz.exe
+.venv-build/
+build/
+dist/
+*.spec
+
+# Python and test temporary files
+__pycache__/
+*.py[cod]
+tests/.tmp/

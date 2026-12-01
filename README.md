@@ -1,0 +1,117 @@
+# TidyScope — disk cleanup for Windows
+
+**English** | [Polski](README.pl.md)
+
+A clear, readable program for freeing up disk space. It shows **what** takes up space, **what happens** if you
+delete it, and **how to restore it** — and leaves the decision to you. Nothing is deleted without your confirmation.
+
+Especially handy for developers: it finds old `venv`s, `node_modules`, build output, unused Python and npm packages,
+Android emulators and tool caches — with a "last used" date next to every item.
+
+The program is available in **English and Polish**. It picks the Windows display language on first start; you can
+switch it at any time in the top bar.
+
+> The program deletes files. By default it moves them to the Recycle Bin and records every operation in a log, but
+> read the description of the selected items before you confirm a deletion.
+
+![Summary: how much space you can free and where](docs/summary_en.png)
+
+![Caches & tools: every item says what it is, what happens if you delete it and how to restore it](docs/caches_en.png)
+
+## Download
+
+Get **`TidyScope.exe`** from the [latest release](https://github.com/Maciasssss/tidyscope/releases/latest) — a single
+file, no installation and no Python needed. Windows SmartScreen may warn about an unknown publisher (the file isn't
+code-signed); choose *More info → Run anyway*, or build the .exe yourself from source (see below).
+
+## What it can do
+
+| Tab | What it does |
+|---|---|
+| **Summary** | "Scan everything" in one click: how much space you can free, how much of it safely, and in which categories. "Select safe" selects green items only. |
+| **Where's the space** | Folder tree sorted by size — from the drive down. Show in Explorer or delete to the Recycle Bin. |
+| **Caches & tools** | Temporary files, error reports and crash dumps, browser caches (Chrome, Edge) and tool caches: pip, uv, Poetry, Hugging Face, PyTorch, npm, Yarn, Pub (Flutter), Gradle, NuGet, Go, Playwright, Cypress, Conda, Docker. Plus old editor extension versions and data of old IDE versions, Android emulators and system images. In administrator mode: downloaded Windows updates, Delivery Optimization, the hibernation file and compacting WSL/Docker disks (`.vhdx`). |
+| **Development** | Project folders: `venv`, `node_modules`, Flutter/Dart and Rust build output, Godot and Unity caches. Unused Python packages (checks the imports in your projects and when each package was last loaded), global npm packages, installed runtimes (Python, Node.js incl. nvm, Java, .NET, Rust, Flutter). |
+| **Programs** | Installed programs with size and last launch date (from Windows Prefetch and Explorer's launch history). Filters: unused for 3 months / half a year / a year, no trace of a launch. Uninstalls with the program's own uninstaller. Libraries other programs need (Visual C++, .NET, drivers) are marked red. |
+| **Duplicates** | Identical files (content comparison) or similar photos. Auto-select: "keep originals", the newest, the oldest, or copies in a chosen folder. Photo preview, replacing copies with hard links (the file stays in both places but takes up space once). |
+| **Largest files** | The largest files on the drive (system folders, programs and development folders are skipped by default). |
+| **History** | A log of every deletion and a "total freed" counter. Restores files from the Recycle Bin exactly where they were and reinstalls uninstalled Python packages. |
+
+Also: light and dark theme, search in every list, a "Select" menu by risk or age, and an optional weekly reminder
+(a notification only — it never deletes anything by itself).
+
+## Safety
+
+* Every item has a risk rating: **green** (programs will recreate it), **yellow** (read and decide),
+  **red** (careful). The program never auto-selects red items.
+* Every item explains *what it is*, *what happens if you delete it* and *how to restore it*.
+* Scanners skip the Windows folder, Program Files, AppData, git repositories and folders of installed programs.
+* A **Protected** list — your folders, files and packages the program will never touch.
+* A last line of defence inside the deletion code itself: a drive root, Windows, your account folder,
+  Program Files and TidyScope itself can't be deleted even by mistake.
+* **Recycle Bin** by default, a log of every operation, and restore in the History tab.
+
+## Requirements
+
+* Windows — tested on Windows 11
+* [Python](https://www.python.org/downloads/) — tested on 3.13 (Tkinter is included in the standard installer)
+* optionally [Pillow](https://pypi.org/project/pillow/) — photo preview and finding similar photos
+  (everything else works without it)
+
+## How to run
+
+### From source
+
+```powershell
+git clone https://github.com/Maciasssss/tidyscope.git
+cd tidyscope
+python -m pip install pillow    # optional
+```
+
+Then double-click **`Run TidyScope.bat`** (opens the program without a console window) or in a terminal:
+
+```powershell
+python -m tidyscope
+```
+
+Some items (Windows updates, the hibernation file, WSL disks) need administrator rights — the program has a
+**"Run as administrator"** button for that.
+
+### As a single `TidyScope.exe`
+
+Double-click **`build_exe.bat`**. The script creates a separate `.venv-build` environment (it doesn't touch your
+Python), checks the code, runs the tests and only if everything passes builds `TidyScope.exe` in the project folder.
+The resulting file runs on computers without Python installed.
+
+### Tests
+
+```powershell
+python -m unittest discover -s tests -t . -v
+```
+
+or double-click `run_tests.bat`. The tests work on temporary files — they don't touch your files, log or
+Recycle Bin. One of them checks that every text in the program has an English translation.
+
+## Where the program stores data
+
+In its own folder (or in `%LOCALAPPDATA%\TidyScope` if the program folder isn't writable):
+
+| File | Contents |
+|---|---|
+| `dziennik_usuniec.txt` | what was deleted, when and how |
+| `odinstalowane_pakiety.txt` | uninstalled Python and npm packages (for reinstalling) |
+| `ustawienia.json` | language, theme, the Protected list, recently chosen folders |
+| `ostatni_skan.json` | the last scan result for the Summary screen |
+
+These files are in `.gitignore` — they are your data, not part of the code.
+
+## How it's built
+
+The code is split into layers (`ui` → `scanners` → `deletion` / `history` → `safety` → `utils`) and uses a few design
+patterns: strategy + factory (ways of deleting), template method, a registry of cache sources, repository, facade.
+Translations live in `tidyscope/i18n`. Details and how to add a new source or a new language:
+[ARCHITECTURE.md](ARCHITECTURE.md).
+
+## License
+
+[MIT](LICENSE)
