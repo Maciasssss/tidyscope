@@ -20,7 +20,7 @@ class SummaryTab(Tab):
         ("cache", _("Cache i pliki tymczasowe"), _("pliki tymczasowe, cache pip, npm, Gradle i przeglądarek")),
         ("tools", _("Narzędzia programistyczne"), _("emulatory i obrazy Androida, stare wersje IDE i rozszerzeń, Docker")),
         ("dev", _("Programowanie"), _("projekty (venv, node_modules, build), nieużywane pakiety Pythona i npm")),
-        ("programs", _("Nieużywane programy"), _("programy nieuruchamiane od ponad pół roku (bez czerwonych)")),
+        ("programs", _("Nieużywane programy i gry"), _("programy i gry nieuruchamiane od ponad pół roku (bez czerwonych)")),
         ("dups", _("Duplikaty"), _("identyczne kopie plików")),
     ]
 

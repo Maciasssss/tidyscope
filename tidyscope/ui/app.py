@@ -50,6 +50,7 @@ class App(tk.Tk):
         self.disk_usage = None
         self.task_title, self.task_critical = "", False
         self.recycle_var = tk.BooleanVar(value=SETTINGS.data.get("recycle", True))
+        self.detailed = bool(SETTINGS.data.get("detailed", False))  # “Technical details” – off = simple view
         self.pal = PALETTES["light"]
         self.tips = Tooltips(self)
 
@@ -192,6 +193,13 @@ class App(tk.Tk):
         bottom.pack(side="bottom", fill="x")
         self.cancel_btn = ttk.Button(bottom, text=_("Przerwij"), command=self.cancel_event.set, state="disabled")
         self.cancel_btn.pack(side="right")
+        self.detail_var = tk.BooleanVar(value=self.detailed)
+        details = ttk.Checkbutton(bottom, text=_("Szczegóły techniczne"), variable=self.detail_var,
+                                  command=self._detail_changed)
+        details.pack(side="right", padx=self.px(14))
+        self.tips.attach(details, _("Wyłączone (zalecane): listy pokazują tylko to, co potrzebne do decyzji — co to jest, "
+                                    "ile zajmuje, kiedy było używane i co się stanie po usunięciu.\nWłączone: także "
+                                    "ścieżki, polecenia, wersje, wydawcy i skąd wiadomo, kiedy coś było używane."))
         self.pbar = ttk.Progressbar(bottom, mode="indeterminate", length=self.px(180))  # visible only while working
         self.status_var = tk.StringVar(value=_("Skróty: Ctrl+F – szukaj na liście, F5 – odśwież, Spacja – zaznacz, "
                                              "Delete – usuń zaznaczone."))
@@ -210,7 +218,7 @@ class App(tk.Tk):
         self.tabs = [self.summary_tab, self.space_tab, self.cache_tab, self.dev_tab, self.programs_tab, self.dup_tab,
                      self.large_tab, self.history_tab]
         for tab, text in zip(self.tabs, [_("Podsumowanie"), _("Gdzie jest miejsce"), _("Cache i narzędzia"), _("Programowanie"),
-                                         _("Programy"), _("Duplikaty"), _("Największe pliki"), _("Historia")]):
+                                         _("Programy i gry"), _("Duplikaty"), _("Największe pliki"), _("Historia")]):
             self.nb.add(tab, text=text)
 
     def scan_all(self):
@@ -244,6 +252,13 @@ class App(tk.Tk):
         SETTINGS.data["theme"] = mode
         SETTINGS.save()
         self.apply_theme(mode)
+
+    def _detail_changed(self):
+        self.detailed = bool(self.detail_var.get())
+        SETTINGS.data["detailed"] = self.detailed
+        SETTINGS.save()
+        for cl in self.checklists:
+            cl.set_detailed(self.detailed)
 
     def _language_changed(self, _event=None):
         code = {name: code for code, name in LANGUAGES.items()}.get(self.lang_var.get())
@@ -447,9 +462,13 @@ class App(tk.Tk):
         if "command" in modes:
             how.append(_("Uruchomię polecenia: ") + "; ".join(
                 " ".join([os.path.basename(r["command"][0]), *r["command"][1:]]) for r in rows if r.get("command")))
-        if Mode.UNINSTALL in modes:
+        if any(r.get("mode") == Mode.UNINSTALL and not r.get("uninstall_url") for r in rows):
             how.append(_("Uruchomię deinstalatory programów — każdy może pokazać własne okno i zapytać o potwierdzenie. "
                        "Programów nie da się przywrócić z Kosza (trzeba je zainstalować ponownie)."))
+        launchers = sorted({r.get("source") or "?" for r in rows if r.get("uninstall_url")})
+        if launchers:
+            how.append(_("Gry przekażę do odinstalowania aplikacji {names} — odinstalujesz je w jej oknie (zapyta o "
+                         "potwierdzenie).").format(names=", ".join(launchers)))
         if modes & {"pip", "npm"}:
             how.append(_("Pakiety odinstaluję (pip / npm). Ich lista trafi do {name} — przywrócisz je jednym kliknięciem "
                   "w zakładce Historia.").format(name=PIP_RESTORE.name))
@@ -476,8 +495,16 @@ class App(tk.Tk):
             failed = len(res.failed)
             if res.to_bin:
                 text = _("Przeniesiono do Kosza. Miejsce zwolni się po opróżnieniu Kosza.")
+            elif res.handed_over and not res.freed:
+                text = _("Przekazano do odinstalowania — dokończ w oknie aplikacji.")
             else:
                 text = _("Gotowe. Zwolniono {size}.").format(size=human(res.freed))
+            if res.handed_over:
+                text += _("\n\nPrzekazano do odinstalowania (dokończ w oknie aplikacji; miejsce zwolni się, gdy ona "
+                          "skończy): ") + ", ".join(f"{name} ({src})" for name, src in res.handed_over[:6])
+            if res.not_removed:
+                text += _("\n\nDeinstalator się zakończył, ale te programy nadal są na dysku (może anulowano "
+                          "deinstalację) — nie liczę ich jako usuniętych: ") + ", ".join(res.not_removed[:6])
             if failed:
                 text += (_("\n\nPominięto {failed} {word} — były w użyciu albo brakowało uprawnień (to normalne np. dla "
                       "plików tymczasowych).").format(failed=failed, word=plural(failed, 'element', 'elementy', 'elementów')))

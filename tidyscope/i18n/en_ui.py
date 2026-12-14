@@ -139,7 +139,6 @@ TEXTS: dict[str, str] = {
     "Status / uwagi": "Status / notes",
     "Gdzie / opis": "Where / description",
     "Co": "What",
-    "Wydawca / wersja": "Publisher / version",
     "Folder / plik": "Folder / file",
     "Przelicz ponownie": "Recalculate",
     "Wyczyść zaznaczone": "Clean selected",
@@ -423,29 +422,14 @@ TEXTS: dict[str, str] = {
     "Największe pliki: pokazano {count}, razem {size}.": "Largest files: showing {count}, {size} in total.",
 
     # ui/tabs/programs.py
-    "Kiedy program był ostatnio uruchamiany – z historii uruchomień Windows (Prefetch, gdy masz\nuprawnienia "
-    "administratora, oraz lista uruchomień z menu Start/Eksploratora).\n„—” = brak śladu uruchomienia: zwykle "
-    "program nieużywany od dawna (albo działający jako usługa).":
-        "When the program last ran – from Windows launch history (Prefetch, when you have\nadministrator rights, and "
-        "the Start menu/Explorer launch list).\n“—” = no trace of a launch: usually a program unused for a long "
-        "time (or one running as a service).",
-    "Czytam listę programów…": "Reading the list of programs…",
     "Wszystkie": "All",
     "Bez śladu uruchomienia": "No trace of a launch",
-    "Zainstalowane programy z rozmiarem i datą ostatniego uruchomienia. Odinstalowanie uruchamia własny "
-    "deinstalator programu (on zapyta o potwierdzenie i posprząta po sobie). Czerwone są potrzebne innym programom "
-    "(biblioteki Visual C++, .NET, sterowniki…) — zostaw je.":
-        "Installed programs with their size and last launch date. Uninstalling runs the program's own uninstaller "
-        "(it will ask for confirmation and clean up after itself). Red ones are needed by other programs (Visual "
-        "C++ libraries, .NET, drivers…) — leave them.",
     "Program": "Program",
-    "Ostatnio uruchamiany": "Last run",
     "Zainstalowany": "Installed",
     "Lista pojawi się po kliknięciu „Wczytaj programy” (albo „Skanuj wszystko”).":
         "The list appears after clicking “Load programs” (or “Scan everything”).",
     "Wczytaj programy": "Load programs",
     "Odinstaluj zaznaczone": "Uninstall selected",
-    "Programy: {count} zainstalowanych, razem {size}.": "Programs: {count} installed, {size} in total.",
     "Nie znaleziono programów.": "No programs found.",
     "Deinstalator": "Uninstaller",
 
@@ -483,8 +467,6 @@ TEXTS: dict[str, str] = {
         "Android emulators and images, old IDE and extension versions, Docker",
     "projekty (venv, node_modules, build), nieużywane pakiety Pythona i npm":
         "projects (venv, node_modules, build), unused Python and npm packages",
-    "Nieużywane programy": "Unused programs",
-    "programy nieuruchamiane od ponad pół roku (bez czerwonych)": "programs not run for over half a year (excluding red)",
     "identyczne kopie plików": "identical copies of files",
     "Ile miejsca możesz odzyskać i gdzie. Zielone = bezpieczne (programy odtworzą to same), żółte = przeczytaj "
     "opis i zdecyduj, czerwone = ostrożnie. „Pokaż” prowadzi do szczegółów — nic nie zostanie usunięte bez Twojego "
@@ -579,4 +561,65 @@ TEXTS: dict[str, str] = {
     "Wybierz…": "Browse…",
     "Wybierz folder do przeszukania": "Choose a folder to search",
     "Taki folder nie istnieje:\n{p}": "This folder doesn't exist:\n{p}",
+    "roku": "a year",
+
+    # simple / detailed view
+    "Szczegóły techniczne": "Technical details",
+    "Wyłączone (zalecane): listy pokazują tylko to, co potrzebne do decyzji — co to jest, ile zajmuje, kiedy było "
+    "używane i co się stanie po usunięciu.\nWłączone: także ścieżki, polecenia, wersje, wydawcy i skąd wiadomo, "
+    "kiedy coś było używane.":
+        "Off (recommended): the lists show only what you need to decide — what it is, how much space it takes, when "
+        "it was used and what happens if you delete it.\nOn: also paths, commands, versions, publishers and how we "
+        "know when something was used.",
+
+    # uninstalling through launchers
+    "Gry przekażę do odinstalowania aplikacji {names} — odinstalujesz je w jej oknie (zapyta o potwierdzenie).":
+        "I'll hand the games over to {names} to uninstall — you finish it in that app's window (it will ask for "
+        "confirmation).",
+    "Przekazano do odinstalowania — dokończ w oknie aplikacji.": "Handed over for uninstalling — finish it in the app's window.",
+    "\n\nPrzekazano do odinstalowania (dokończ w oknie aplikacji; miejsce zwolni się, gdy ona skończy): ":
+        "\n\nHanded over for uninstalling (finish it in the app's window; the space is freed when it's done): ",
+    "\n\nDeinstalator się zakończył, ale te programy nadal są na dysku (może anulowano deinstalację) — nie liczę ich "
+    "jako usuniętych: ":
+        "\n\nThe uninstaller finished, but these programs are still on disk (maybe the uninstall was cancelled) — "
+        "I don't count them as removed: ",
+
+    # ui/tabs/programs.py – Programs & games
+    "Programy i gry": "Programs & games",
+    "Kiedy program albo gra były ostatnio uruchamiane. Gry ze Steam – dokładna data ostatniej gry\nzapisana przez "
+    "Steam. Inne – z historii uruchomień Windows (Prefetch, gdy masz uprawnienia\nadministratora, oraz lista "
+    "uruchomień z menu Start/Eksploratora).\n„—” = brak śladu uruchomienia: zwykle coś nieużywanego od dawna (albo "
+    "działającego jako usługa).":
+        "When the program or game was last run. Steam games – the exact date of the last session\nrecorded by Steam. "
+        "Others – from Windows launch history (Prefetch, when you have administrator\nrights, and the Start "
+        "menu/Explorer launch list).\n“—” = no trace of a launch: usually something unused for a long time (or "
+        "running as a service).",
+    "Gry": "Games",
+    "Potrzebne innym programom (biblioteki, sterowniki)": "Needed by other programs (libraries, drivers)",
+    "Steam — dokładna data ostatniej gry": "Steam — exact date of the last session",
+    "historia uruchomień Windows (Prefetch)": "Windows launch history (Prefetch)",
+    "historia uruchomień z menu Start i Eksploratora": "Start menu and Explorer launch history",
+    "jeszcze nie uruchamiana": "not launched yet",
+    "Czytam listę programów i gier…": "Reading the list of programs and games…",
+    "Czytam listę zainstalowanych programów i gier…": "Reading the list of installed programs and games…",
+    "Zainstalowane programy i gry (Steam, Epic Games, Xbox, Battle.net i inne) z rozmiarem i datą ostatniego "
+    "użycia. Odinstalowanie uruchamia własny deinstalator programu albo aplikację, z której gra pochodzi — to one "
+    "pytają o potwierdzenie. Grupa „Potrzebne innym programom” (biblioteki Visual C++, .NET, sterowniki…) jest "
+    "zwinięta — zostaw ją.":
+        "Installed programs and games (Steam, Epic Games, Xbox, Battle.net and others) with their size and last-use "
+        "date. Uninstalling runs the program's own uninstaller or the app the game comes from — they ask for "
+        "confirmation. The “Needed by other programs” group (Visual C++ libraries, .NET, drivers…) is collapsed — "
+        "leave it alone.",
+    "Program / gra": "Program / game",
+    "Źródło / wydawca / wersja": "Source / publisher / version",
+    "Programy i gry: {count} pozycji, razem {size} (w tym gry: {games}).":
+        "Programs & games: {count} items, {size} in total (games: {games}).",
+    "nieużywane od pół roku: {count} ({size})": "unused for half a year: {count} ({size})",
+    "Skąd ta data": "Where this date comes from",
+    "Windows nie ma śladu uruchomienia — program mógł działać jako usługa albo był uruchamiany bardzo dawno":
+        "Windows has no trace of a launch — the program may run as a service or was last used very long ago",
+    "Odinstalowanie": "Uninstall",
+    "Nieużywane programy i gry": "Unused programs & games",
+    "programy i gry nieuruchamiane od ponad pół roku (bez czerwonych)":
+        "programs and games not run for over half a year (excluding red)",
 }

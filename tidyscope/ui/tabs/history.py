@@ -26,7 +26,7 @@ class HistoryTab(Tab):
                          "odinstalowane pakiety Pythona zainstalujesz ponownie — zaznacz i kliknij „Przywróć "
                          "zaznaczone”. Cache i pliki tymczasowe usunięte na stałe odtworzą się same, gdy będą potrzebne."))
         self.list = CheckList(self, app, [(_("Co"), 330, "w"), (_("Jak"), 105, "w"), (_("Rozmiar"), 90, "e"), (_("Stan"), 320, "w"),
-                                          (_("Gdzie"), 430, "w")], risk=False, details=self.details,
+                                          (_("Gdzie"), 430, "w")], tech_columns=(4,), risk=False, details=self.details,
                               empty=_("Historia jest pusta — TidyScope jeszcze niczego nie usunął."))
         ttk.Button(self.list.extra, text=_("Odśwież"), command=self.refresh).pack(side="right")
         ttk.Button(self.list.extra, text=_("Otwórz plik dziennika"), command=self.open_log).pack(side="right",

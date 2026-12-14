@@ -189,8 +189,6 @@ TEXTS: dict[str, str] = {
     "Czytam listę zainstalowanych programów…": "Reading the list of installed programs…",
     "Liczę rozmiar: {name}": "Measuring size: {name}",
     "Nieznany wydawca": "Unknown publisher",
-    "wersja {version}": "version {version}",
-    "zainstalowany {fromtimestamp:%Y-%m-%d}": "installed {fromtimestamp:%Y-%m-%d}",
     "data instalacji nieznana": "install date unknown",
     "Inne programy mogą go potrzebować — usuwaj tylko, jeśli wiesz, że jest zbędny. ":
         "Other programs may need it — remove it only if you know it's unnecessary. ",
@@ -442,4 +440,37 @@ TEXTS: dict[str, str] = {
     "Na chwilę zamknę WSL i {owner}; Twoje dane w środku zostają. Zamknij Docker Desktop przed startem.":
         "I'll briefly shut down WSL and {owner}; your data inside stays. Close Docker Desktop before starting.",
     "Nic nie znika — to tylko zmniejszenie pliku.": "Nothing is removed — the file is only compacted.",
+
+    # scanners/programs.py – programs and games
+    "Czytam gry ze Steam, Epic Games i Xbox…": "Reading games from Steam, Epic Games and Xbox…",
+    "Wydawca": "Publisher",
+    "Wersja": "Version",
+    "Biblioteka albo sterownik, z którego korzystają inne programy.":
+        "A library or driver that other programs use.",
+    "Gra ({publisher}).": "A game ({publisher}).",
+    "Gra.": "A game.",
+    "Program ({publisher}).": "A program ({publisher}).",
+    "Program.": "A program.",
+    "Gra": "Game",
+    "Gra zostanie odinstalowana jej własnym deinstalatorem (on zapyta o potwierdzenie). Zapisy gier są zwykle w "
+    "chmurze albo w folderze Dokumenty — sprawdź, zanim usuniesz. ":
+        "The game will be removed by its own uninstaller (which will ask for confirmation). Game saves are usually "
+        "in the cloud or in the Documents folder — check before deleting. ",
+    "Wspólne pliki, których potrzebują gry ze Steam.": "Shared files that Steam games need.",
+    "Steam zarządza nimi sam — nie usuwaj ich ręcznie.": "Steam manages them itself — don't delete them by hand.",
+    "Steam pobierze je, gdy będą potrzebne.": "Steam downloads them when they're needed.",
+    "Przekażę ją do odinstalowania aplikacji {source} — to ona zapyta o potwierdzenie. Zapisy gier są zwykle w "
+    "chmurze albo w folderze Dokumenty.":
+        "I'll hand it over to {source} to uninstall — it will ask for confirmation. Game saves are usually in the "
+        "cloud or in the Documents folder.",
+    "Tę grę odinstalujesz w aplikacji {source} — TidyScope pokazuje, ile zajmuje i kiedy w nią grano.":
+        "Uninstall this game in the {source} app — TidyScope shows how much space it takes and when it was played.",
+    "Źródło": "Source",
+    "Ostatnia aktualizacja": "Last updated",
+    "Uruchomienia": "Launches",
+    "{source} nie zapisał żadnego uruchomienia": "{source} has no record of it being launched",
+    "Gra z aplikacji {source}.": "A game from {source}.",
+    "Zainstaluj ją ponownie w aplikacji {source} (pobierze się tyle danych, ile zajmuje teraz).":
+        "Reinstall it in {source} (it will download as much data as it takes now).",
+    "Gra: {name}": "Game: {name}",
 }

@@ -27,7 +27,7 @@ config.py      ścieżki i stałe                           ← nie zależy od n
 | `safety.py` | `SafetyPolicy` i `is_critical_path` – czego program **nigdy** nie usunie; rozpoznawanie folderów programów |
 | `deletion.py` | `DeletionService` – jedyne wejście do usuwania |
 | `history.py` | `DeletionLog`, `PackageLog`, `RecycleBin` – historia i przywracanie |
-| `scanners/catalog.py` | zbiera wszystkie źródła „Cache i narzędzia” |
+| `scanners/catalog.py` | zbiera wszystkie źródła 
 | `ui/app.py` | okno główne, zadania w tle, wspólne potwierdzenie usuwania |
 
 ## Zastosowane wzorce i zasady

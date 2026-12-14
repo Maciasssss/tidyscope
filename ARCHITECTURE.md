@@ -28,6 +28,8 @@ written in Polish first) and every one of them has an English translation — se
 | `deletion.py` | `DeletionService` – the single entry point for deleting |
 | `history.py` | `DeletionLog`, `PackageLog`, `RecycleBin` – history and restore |
 | `scanners/catalog.py` | collects all "Caches & tools" sources |
+| `scanners/games.py` | games straight from the launchers (Steam libraries and manifests, Epic, Xbox) and recognising games among Windows programs |
+| `utils/vdf.py` | reader for Steam's KeyValues files (libraryfolders.vdf, appmanifest_*.acf) |
 | `ui/app.py` | main window, background tasks, the shared delete confirmation |
 | `i18n/__init__.py` | language selection, `_()` and `plural()` |
 

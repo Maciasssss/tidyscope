@@ -24,7 +24,7 @@ from .config import NO_WINDOW
 from .history import DELETION_LOG, PACKAGE_LOG, DeletionLog, LogEntry, PackageLog
 from .models import CleanupItem, Mode
 from .safety import SafetyPolicy
-from .utils.fs import disk_free, old_children
+from .utils.fs import dir_size, disk_free, old_children
 from .utils.proc import run_python
 from .utils.winapi import send_to_recycle_bin, split_command_line
 from .i18n import _
@@ -90,6 +90,8 @@ class DeletionReport:
     critical: list = field(default_factory=list)   # protected by the program (drive, Windows, account…)
     errors: list = field(default_factory=list)     # errors from commands, pip, npm
     backups: list = field(default_factory=list)    # saved venv package lists
+    handed_over: list = field(default_factory=list)  # (name, launcher) – the launcher finishes it in its own window
+    not_removed: list = field(default_factory=list)  # uninstaller finished, but the program is still there
     freed: int = 0
     to_bin: bool = False
 
@@ -275,18 +277,45 @@ class UninstallStrategy(DeletionStrategy):
     OK_CODES = (0, 1605, 1641, 3010)  # 1605 = already uninstalled, 1641/3010 = restart required
 
     def run(self, items, ctx):
+        removed = []
         for item in items:
             if ctx.cancel.is_set():
                 break
+            if item.meta.get("uninstall_url"):
+                # A launcher (e.g. Steam) uninstalls in its own window and may be cancelled there – so it is
+                # NOT logged as freed space; the next scan simply won't show the game any more.
+                try:
+                    os.startfile(item.meta["uninstall_url"])
+                    ctx.report.handed_over.append((item.name, item.meta.get("source", "")))
+                except OSError as exc:
+                    ctx.report.errors.append(f"{item.name}: {exc}")
+                continue
             ctx.progress(_("Odinstalowuję: {name} — okno deinstalatora może czekać na Ciebie").format(name=item.name))
             try:
                 code = self._run(item.meta["uninstall"])
-                if code not in self.OK_CODES:
-                    ctx.report.errors.append(_("{name}: deinstalator zakończył się kodem {code}").format(name=item.name, code=code))
             except (OSError, subprocess.SubprocessError) as exc:
                 ctx.report.errors.append(f"{item.name}: {exc}")
-            ctx.report.count += 1
-        ctx.log.record(DeletionLog.ODINSTALOWANO, [(i.name, i.size) for i in items])
+                continue
+            if code not in self.OK_CODES:
+                ctx.report.errors.append(_("{name}: deinstalator zakończył się kodem {code}").format(name=item.name, code=code))
+                continue
+            left = self._left_on_disk(item)
+            if left is None:
+                removed.append((item.name, item.size))
+                ctx.report.count += 1
+            else:
+                ctx.report.not_removed.append(item.name)
+        ctx.log.record(DeletionLog.ODINSTALOWANO, removed)
+
+    @staticmethod
+    def _left_on_disk(item) -> int | None:
+        """None if the program is really gone; otherwise how much of it is still on disk.
+        Uninstallers often leave a few settings files behind – that still counts as removed."""
+        folder = item.paths[0] if item.paths else ""
+        if not folder or not os.path.isdir(folder):
+            return None
+        left = dir_size(folder)
+        return left if item.size and left > item.size * 0.5 else None
 
     @staticmethod
     def _run(command: str) -> int:

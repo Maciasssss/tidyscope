@@ -10,9 +10,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from ..config import WINDIR
+from ..i18n import _
 from ..models import CleanupItem, Mode, Risk
 from ..utils.fs import dir_size
-from ..i18n import _
+from . import games
 
 UNINSTALL_PATH = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
 # Programs that other programs need – never selected automatically
@@ -140,11 +141,11 @@ def userassist_times() -> dict:
     return out
 
 
-def program_exes(p: InstalledProgram, limit: int = 300) -> list[str]:
-    """The program's .exe files (excluding uninstallers and updaters) – up to two levels deep."""
-    exes = [p.icon_exe] if p.icon_exe else []
-    if p.location and os.path.isdir(p.location):
-        stack = [(p.location, 0)]
+def folder_exes(location: str, first: str = "", limit: int = 300) -> list[str]:
+    """.exe files in a folder (excluding uninstallers and updaters) – up to two levels deep."""
+    exes = [first] if first else []
+    if location and os.path.isdir(location):
+        stack = [(location, 0)]
         while stack and len(exes) < limit:
             folder, depth = stack.pop()
             try:
@@ -158,39 +159,131 @@ def program_exes(p: InstalledProgram, limit: int = 300) -> list[str]:
     return exes
 
 
+def program_exes(p: InstalledProgram, limit: int = 300) -> list[str]:
+    """The program's .exe files (excluding uninstallers and updaters) – up to two levels deep."""
+    return folder_exes(p.location, p.icon_exe, limit)
+
+
+# Where a “last used” date came from – shown in the detailed view, so you know how much to trust it
+SOURCE_STEAM, SOURCE_PREFETCH, SOURCE_USERASSIST = "steam", "prefetch", "userassist"
+
+
+def exe_usage(exes: list[str], prefetch: dict, userassist: dict) -> tuple[float, str]:
+    """(when one of the .exe files last ran, which Windows history said so) – (0, "") without a trace."""
+    best, source = 0.0, ""
+    for exe in exes:
+        for when, src in ((userassist.get(os.path.normcase(exe), 0), SOURCE_USERASSIST),
+                          (prefetch.get(os.path.basename(exe).lower(), 0), SOURCE_PREFETCH)):
+            if when > best:
+                best, source = when, src
+    return best, source
+
+
 def program_last_used(p: InstalledProgram, prefetch: dict, userassist: dict) -> float:
-    times = [userassist.get(os.path.normcase(x), 0) for x in program_exes(p)]
-    times += [prefetch.get(os.path.basename(x).lower(), 0) for x in program_exes(p)]
-    return max(times, default=0)
+    return exe_usage(program_exes(p), prefetch, userassist)[0]
+
+
+# Groups in the “Programs & games” tab
+GROUP_GAME, GROUP_PROGRAM, GROUP_NEEDED = "game", "program", "needed"
+
+
+def _facts(p: InstalledProgram) -> list[tuple[str, str]]:
+    """Technical facts for the detailed view."""
+    out = [(_("Wydawca"), p.publisher or _("Nieznany wydawca"))]
+    if p.version:
+        out.append((_("Wersja"), p.version))
+    out.append((_("Zainstalowany"), dt.datetime.fromtimestamp(p.installed).strftime("%Y-%m-%d") if p.installed
+                else _("data instalacji nieznana")))
+    return out
+
+
+def program_item(p: InstalledProgram, size: int, usage: tuple[float, str]) -> CleanupItem:
+    needed = bool(NEEDED_BY_OTHERS.search(p.name))
+    game = not needed and games.is_game(p.name, p.publisher, p.location, p.uninstall)
+    if needed:
+        what = _("Biblioteka albo sterownik, z którego korzystają inne programy.")
+        effect = _("Inne programy mogą go potrzebować — usuwaj tylko, jeśli wiesz, że jest zbędny. ")
+    elif game:
+        what = _("Gra ({publisher}).").format(publisher=p.publisher) if p.publisher else _("Gra.")
+        effect = _("Gra zostanie odinstalowana jej własnym deinstalatorem (on zapyta o potwierdzenie). Zapisy gier "
+                   "są zwykle w chmurze albo w folderze Dokumenty — sprawdź, zanim usuniesz. ")
+    else:
+        what = _("Program ({publisher}).").format(publisher=p.publisher) if p.publisher else _("Program.")
+        effect = ""
+    effect += "" if game else _("Program zostanie odinstalowany jego własnym deinstalatorem (to on zapyta o "
+                                "potwierdzenie).")
+    return CleanupItem(
+        p.name, [p.location] if p.location else [], what, effect.strip(),
+        _("Zainstaluj ponownie ze strony producenta albo ze sklepu Microsoft Store."),
+        risk=Risk.CAREFUL if needed else Risk.CHECK, mode=Mode.UNINSTALL, size=size,
+        last_used=usage[0] or None, title=f"{_('Gra') if game else _('Program')}: {p.name}",
+        meta={"uninstall": p.uninstall, "installed": p.installed, "publisher": p.publisher, "version": p.version,
+              "group": GROUP_NEEDED if needed else GROUP_GAME if game else GROUP_PROGRAM,
+              "usage_source": usage[1], "facts": _facts(p)})
+
+
+def game_item(g: games.Game, size: int, usage: tuple[float, str]) -> CleanupItem:
+    if g.tool:
+        return CleanupItem(
+            g.name, [g.location] if g.location else [],
+            _("Wspólne pliki, których potrzebują gry ze Steam."),
+            _("Steam zarządza nimi sam — nie usuwaj ich ręcznie."), _("Steam pobierze je, gdy będą potrzebne."),
+            risk=Risk.CAREFUL, mode=Mode.INFO, size=size, last_used=None, title=f"Steam: {g.name}",
+            meta={"group": GROUP_NEEDED, "source": g.source, "checkable": False, "facts": []})
+    played = g.last_played or usage[0]
+    source = SOURCE_STEAM if g.last_played else usage[1]
+    if g.uninstall_url:
+        effect = _("Przekażę ją do odinstalowania aplikacji {source} — to ona zapyta o potwierdzenie. Zapisy gier "
+                   "są zwykle w chmurze albo w folderze Dokumenty.").format(source=g.source)
+        mode = Mode.UNINSTALL
+    else:
+        effect = _("Tę grę odinstalujesz w aplikacji {source} — TidyScope pokazuje, ile zajmuje i kiedy w nią "
+                   "grano.").format(source=g.source)
+        mode = Mode.INFO
+    facts = [(_("Źródło"), g.source)]
+    if g.updated:
+        facts.append((_("Ostatnia aktualizacja"), dt.datetime.fromtimestamp(g.updated).strftime("%Y-%m-%d")))
+    if g.never_played:
+        facts.append((_("Uruchomienia"), _("{source} nie zapisał żadnego uruchomienia").format(source=g.source)))
+    return CleanupItem(
+        g.name, [g.location] if g.location else [], _("Gra z aplikacji {source}.").format(source=g.source), effect,
+        _("Zainstaluj ją ponownie w aplikacji {source} (pobierze się tyle danych, ile zajmuje teraz).").format(
+            source=g.source),
+        risk=Risk.CHECK, mode=mode, size=size, last_used=played or None, title=_("Gra: {name}").format(name=g.name),
+        meta={"group": GROUP_GAME, "source": g.source, "uninstall_url": g.uninstall_url, "usage_source": source,
+              "never_used": games.is_unused(0, g.never_played, g.updated, 30), "updated": g.updated,
+              "never_played": g.never_played,
+              "checkable": mode != Mode.INFO, "facts": facts})
 
 
 def scan_programs(cancel, progress) -> list[CleanupItem]:
     progress(_("Czytam listę zainstalowanych programów…"))
     programs = read_registry()
+    progress(_("Czytam gry ze Steam, Epic Games i Xbox…"))
+    launcher_games = games.all_launcher_games()
+    steam_ids = {g.key.split(":", 1)[1] for g in launcher_games if g.source == "Steam"}
     prefetch, userassist = prefetch_times(), userassist_times()
 
-    def measure(p: InstalledProgram):
+    def measure(location: str, known: int, name: str) -> int:
+        if known or cancel.is_set() or not (location and os.path.isdir(location)):
+            return known
+        progress(_("Liczę rozmiar: {name}").format(name=name))
+        return dir_size(location, cancel)
+
+    def from_registry(p: InstalledProgram):
+        steam = games.STEAM_UNINSTALL.search(p.uninstall)
+        if cancel.is_set() or (steam and steam.group(1) in steam_ids):
+            return None  # shown from Steam's own data (exact size and play date)
+        return program_item(p, measure(p.location, p.size, p.name),
+                            exe_usage(program_exes(p), prefetch, userassist))
+
+    def from_launcher(g: games.Game):
         if cancel.is_set():
             return None
-        size = p.size
-        if not size and p.location and os.path.isdir(p.location):
-            progress(_("Liczę rozmiar: {name}").format(name=p.name))
-            size = dir_size(p.location, cancel)
-        needed = bool(NEEDED_BY_OTHERS.search(p.name))
-        facts = [p.publisher or _("Nieznany wydawca")]
-        if p.version:
-            facts.append(_("wersja {version}").format(version=p.version))
-        facts.append(_("zainstalowany {fromtimestamp:%Y-%m-%d}").format(fromtimestamp=dt.datetime.fromtimestamp(p.installed)) if p.installed
-                     else _("data instalacji nieznana"))
-        return CleanupItem(
-            p.name, [p.location] if p.location else [], " • ".join(facts) + ".",
-            (_("Inne programy mogą go potrzebować — usuwaj tylko, jeśli wiesz, że jest zbędny. ") if needed else "")
-            + _("Program zostanie odinstalowany jego własnym deinstalatorem (to on zapyta o potwierdzenie)."),
-            _("Zainstaluj ponownie ze strony producenta albo ze sklepu Microsoft Store."),
-            risk=Risk.CAREFUL if needed else Risk.CHECK, mode=Mode.UNINSTALL, size=size,
-            last_used=program_last_used(p, prefetch, userassist) or None, title=f"Program: {p.name}",
-            meta={"uninstall": p.uninstall, "installed": p.installed, "publisher": p.publisher,
-                  "version": p.version})
+        usage = (0.0, "") if g.last_played else exe_usage(folder_exes(g.location, g.exe), prefetch, userassist)
+        return game_item(g, measure(g.location, g.size, g.name), usage)
 
     with ThreadPoolExecutor(max_workers=6) as pool:
-        return [item for item in pool.map(measure, programs) if item]
+        items = [i for i in pool.map(from_registry, programs) if i]
+        items += [i for i in pool.map(from_launcher, launcher_games) if i]
+    return items

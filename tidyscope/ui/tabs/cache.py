@@ -26,7 +26,7 @@ class CacheTab(ScanTab):
             (_("Co to jest"), 310, "w"), (_("Rozmiar"), 90, "e"),
             (_("Ostatnio używane"), 190, "w", _("Kiedy ostatnio używano emulatora, obrazu systemu, starej wersji IDE albo "
                                            "przeglądarek Playwright. Przy cache nie ma to znaczenia — tam jest „—”.")),
-            (_("Opis"), 400, "w"), (_("Ścieżka / polecenie"), 280, "w")],
+            (_("Opis"), 400, "w"), (_("Ścieżka / polecenie"), 280, "w")], tech_columns=(4,),
             empty=_("Liczę… wyniki pojawią się tu na bieżąco."))
         ttk.Button(self.list.extra, text=_("Przelicz ponownie"), command=self.refresh).pack(side="right")
         self.list.pack(fill="both", expand=True)

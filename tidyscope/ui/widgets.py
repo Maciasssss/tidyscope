@@ -67,7 +67,11 @@ class Tooltips:
             self.tip = None
 
 
+TECH = "tech"  # third element of a details line: shown only with “Technical details” switched on
+
+
 def default_details(d: dict) -> list:
+    """Lines of the details panel: (label, text) – always shown – or (label, text, TECH) – detailed view only."""
     out = [("title", d.get("title", ""))]
     if d.get("risk"):
         extra = _(" — jest na Twojej liście chronionych") if d["risk"] == "protected" and d.get("risk_orig") else ""
@@ -76,10 +80,12 @@ def default_details(d: dict) -> list:
         if d.get(key):
             out.append((label, d[key]))
     if d.get("command"):
-        out.append((_("Polecenie"), " ".join(os.path.basename(c) if i == 0 else c for i, c in enumerate(d["command"]))))
+        out.append((_("Polecenie"), " ".join(os.path.basename(c) if i == 0 else c for i, c in enumerate(d["command"])),
+                    TECH))
     elif d.get("paths"):
         paths = d["paths"]
-        out.append((_("Ścieżka"), paths[0] + (_("   (i jeszcze {value})").format(value=len(paths) - 1) if len(paths) > 1 else "")))
+        out.append((_("Ścieżka"), paths[0] + (_("   (i jeszcze {value})").format(value=len(paths) - 1) if len(paths) > 1 else ""),
+                    TECH))
     return out
 
 
@@ -88,9 +94,11 @@ class CheckList(ttk.Frame):
     Click the first column to select; Space selects the highlighted rows."""
 
     def __init__(self, master, app, columns, select_all=True, empty="", details=None, risk=True, preview=False,
-                 details_height=5):
+                 details_height=5, tech_columns=()):
+        """tech_columns: indexes (in `columns`) of technical columns – shown only in the detailed view."""
         super().__init__(master)
         self.app = app
+        self.detailed = app.detailed
         self.risk = risk
         self.preview_on = preview and Image is not None
         self._preview_img = None
@@ -132,6 +140,9 @@ class CheckList(ttk.Frame):
                 self.col_tips[f"#{i}"] = spec[3]
             self.tree.heading(cid, text=title, anchor=anchor, command=lambda i=i: self.sort_by(i))
             self.tree.column(cid, width=app.px(width), minwidth=app.px(50), anchor=anchor, stretch=anchor == "w")
+        shift = 1 if risk else 0  # the risk column was inserted after the first one
+        self.tech_ids = {f"c{i + shift}" for i in tech_columns if i > 0}
+        self.all_ids = ids
         vsb = ttk.Scrollbar(box, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=vsb.set)
         self.tree.pack(side="left", fill="both", expand=True)
@@ -161,7 +172,7 @@ class CheckList(ttk.Frame):
                 menu.add_command(label=_("Bezpieczne i do sprawdzenia (zielone + żółte)"),
                                  command=lambda: self.select_by({"safe", "check"}))
                 menu.add_separator()
-                for days, txt in ((90, _("3 miesięcy")), (180, _("pół roku")), (365, "roku")):
+                for days, txt in ((90, _("3 miesięcy")), (180, _("pół roku")), (365, _("roku"))):
                     menu.add_command(label=_("Nieużywane od ponad {txt} (bez czerwonych)").format(txt=txt),
                                      command=lambda d=days: self.select_by(older_days=d))
                 menu.add_separator()
@@ -195,9 +206,16 @@ class CheckList(ttk.Frame):
         self.tree.bind("<Motion>", self._on_motion)
         self.tree.bind("<Leave>", lambda e: self._hide_tip())
         self.apply_theme(app.pal)
+        self.set_detailed(app.detailed)
         self._update_empty()
 
     # --- appearance ---
+    def set_detailed(self, on: bool):
+        """Simple view: only what you need to decide. Detailed view: also paths, versions, data sources."""
+        self.detailed = on
+        self.tree["displaycolumns"] = [c for c in self.all_ids if on or c not in self.tech_ids] or self.all_ids
+        self.show_details()
+
     def apply_theme(self, pal):
         self.tree.tag_configure("group", font=self.app.bold, background=pal["group"])
         self.tree.tag_configure("muted", foreground=pal["muted"])
@@ -458,7 +476,9 @@ class CheckList(ttk.Frame):
         if not lines:
             t.insert("end", _("Kliknij wiersz, żeby zobaczyć: co to jest, co się stanie po usunięciu i jak to przywrócić."),
                      "muted")
-        for label, text in lines:
+        for label, text, *kind in lines:
+            if kind and kind[0] == TECH and not self.detailed:
+                continue
             if label == "title":
                 t.insert("end", text + "\n", "title")
             else:

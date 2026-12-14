@@ -53,7 +53,7 @@ class DevTab(ScanTab):
         ttk.Button(bar, text=_("Szukaj"), style="Accent.TButton", command=self.refresh).pack(side="left", padx=app.px(8))
         self.list = CheckList(self, app, [
             (_("Co to jest"), 290, "w"), (_("Rozmiar"), 90, "e"), (_("Ostatnio używane"), 205, "w", USED_TIP),
-            (_("Status / uwagi"), 390, "w"), (_("Gdzie / opis"), 320, "w")], details=self.details, details_height=6,
+            (_("Status / uwagi"), 390, "w"), (_("Gdzie / opis"), 320, "w")], tech_columns=(4,), details=self.details, details_height=6,
             empty=_("Kliknij „Szukaj”.\nZnajdę projekty, pakiety Pythona i Node.js oraz zainstalowane środowiska."))
         self.filter_var = tk.StringVar(value=SETTINGS.choice("dev_filter", self.FILTERS, _("Wszystko")))
         flt = ttk.Combobox(self.list.extra, textvariable=self.filter_var, values=list(self.FILTERS), width=24,
