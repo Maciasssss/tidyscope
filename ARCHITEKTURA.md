@@ -27,7 +27,16 @@ config.py      ścieżki i stałe                           ← nie zależy od n
 | `safety.py` | `SafetyPolicy` i `is_critical_path` – czego program **nigdy** nie usunie; rozpoznawanie folderów programów |
 | `deletion.py` | `DeletionService` – jedyne wejście do usuwania |
 | `history.py` | `DeletionLog`, `PackageLog`, `RecycleBin` – historia i przywracanie |
-| `scanners/catalog.py` | zbiera wszystkie źródła 
+| `scanners/catalog.py` | zbiera wszystkie źródła „Cache i narzędzia” |
+| `scanners/games.py` | gry prosto z launcherów (biblioteki i manifesty Steam, Epic, Xbox) i rozpoznawanie gier wśród programów Windows |
+| `scanners/drivers.py` | zainstalowane sterowniki według kategorii, aktualizacje sterowników z Windows Update (tylko wyszukiwanie) i oficjalne źródło dla każdego urządzenia |
+| `scanners/gpu_game_caches.py` | cache shaderów (NVIDIA, AMD, Intel, DirectX, Steam), pozostałości instalatorów sterowników, niedokończone pobierania Steam |
+| `scanners/startup.py` | to, co startuje samo: klucze Run i foldery Autostart (przełącznik Menedżera zadań, StartupApproved), zadania Harmonogramu spoza `\Microsoft\` (schtasks) i automatyczne usługi innych firm (Automatyczna ↔ Ręczna przez `sc config`, poprzedni typ uruchamiania zapamiętany w ustawieniach) |
+| `scanners/leftovers.py` | foldery po odinstalowanych programach: folder trafia na listę tylko wtedy, gdy jego nazwa nie pasuje do niczego zainstalowanego, żadna znana ścieżka (programy, usługi, autostart, skróty w menu Start, uruchomione programy, PATH) nie wskazuje do środka i nic się w nim nie zmieniło od 60 dni; paczek sterowników nigdy nie pokazuje |
+| `scanners/winget.py` | aktualizacje programów przez winget (lista oraz aktualizacja tylko tego, co potwierdził użytkownik) |
+| `compression.py` | odwracalna kompresja Windows (compact.exe /EXE) rzadko używanych gier i programów |
+| `restore_point.py` | punkt przywracania systemu przed odinstalowaniem programów, sprzątaniem Windows albo aktualizacją programów |
+| `utils/vdf.py` | czytnik plików Steama w formacie KeyValues (libraryfolders.vdf, appmanifest_*.acf) |
 | `ui/app.py` | okno główne, zadania w tle, wspólne potwierdzenie usuwania |
 
 ## Zastosowane wzorce i zasady

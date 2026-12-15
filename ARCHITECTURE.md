@@ -29,6 +29,13 @@ written in Polish first) and every one of them has an English translation — se
 | `history.py` | `DeletionLog`, `PackageLog`, `RecycleBin` – history and restore |
 | `scanners/catalog.py` | collects all "Caches & tools" sources |
 | `scanners/games.py` | games straight from the launchers (Steam libraries and manifests, Epic, Xbox) and recognising games among Windows programs |
+| `scanners/drivers.py` | installed drivers by category, driver updates offered by Windows Update (read-only search) and the official source for each device |
+| `scanners/gpu_game_caches.py` | shader caches (NVIDIA, AMD, Intel, DirectX, Steam), driver installer leftovers, unfinished Steam downloads |
+| `scanners/startup.py` | what starts by itself: Run keys and Startup folders (Task Manager's own switch, StartupApproved), Task Scheduler tasks outside `\Microsoft\` (schtasks) and other companies' automatic services (Automatic ↔ Manual via `sc config`, the original start type remembered in the settings) |
+| `scanners/leftovers.py` | folders left by uninstalled programs: a folder is listed only if its name matches nothing installed, no known path (programs, services, startup entries, Start-menu shortcuts, running programs, PATH) points inside it and nothing in it changed for 60 days; driver packages are never listed |
+| `scanners/winget.py` | program updates through winget (listing, and updating only what the user confirmed) |
+| `compression.py` | reversible Windows compression (compact.exe /EXE) of rarely used games and programs |
+| `restore_point.py` | a System Restore point before uninstalling programs, cleaning Windows or updating programs |
 | `utils/vdf.py` | reader for Steam's KeyValues files (libraryfolders.vdf, appmanifest_*.acf) |
 | `ui/app.py` | main window, background tasks, the shared delete confirmation |
 | `i18n/__init__.py` | language selection, `_()` and `plural()` |

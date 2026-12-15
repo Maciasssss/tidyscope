@@ -392,8 +392,6 @@ TEXTS: dict[str, str] = {
     "Plik wymiany pamięci Windows.": "Windows page file.",
     "Nie usuwaj — Windows go potrzebuje.": "Don't delete — Windows needs it.",
     "Plik hibernacji.": "Hibernation file.",
-    "Jeśli nie używasz hibernacji: w terminalu administratora wpisz  powercfg /h off":
-        "If you don't use hibernation: in an administrator terminal type  powercfg /h off",
     "Ustawienia i cache środowiska programistycznego.": "Settings and cache of a development environment.",
     "Stare wersje pokaże zakładka „Cache i narzędzia”.": "The “Caches & tools” tab shows old versions.",
     "Liczę rozmiary folderów: {count} plików…  {cur}": "Measuring folder sizes: {count} files…  {cur}",
@@ -473,4 +471,149 @@ TEXTS: dict[str, str] = {
     "Zainstaluj ją ponownie w aplikacji {source} (pobierze się tyle danych, ile zajmuje teraz).":
         "Reinstall it in {source} (it will download as much data as it takes now).",
     "Gra: {name}": "Game: {name}",
+
+    # scanners/drivers.py
+    "Karta graficzna": "Graphics card",
+    "Dźwięk": "Audio",
+    "Płyta główna i chipset": "Motherboard and chipset",
+    "Procesor": "Processor",
+    "Sieć (Ethernet, Wi-Fi)": "Network (Ethernet, Wi-Fi)",
+    "Bluetooth": "Bluetooth",
+    "Dyski i kontrolery dysków": "Drives and drive controllers",
+    "USB i urządzenia (mysz, klawiatura, pady)": "USB and devices (mouse, keyboard, gamepads)",
+    "Inne urządzenia": "Other devices",
+    "Wbudowane sterowniki Windows (Microsoft)": "Built-in Windows drivers (Microsoft)",
+    "Czytam zainstalowane sterowniki…": "Reading installed drivers…",
+    "Pytam Windows Update o nowsze sterowniki… (zwykle do minuty, potrzebny internet)":
+        "Asking Windows Update for newer drivers… (usually under a minute, needs internet)",
+
+    # scanners/gpu_game_caches.py
+    "Skompilowane shadery gier zapisane przez {vendor} — przyspieszają ładowanie gier.":
+        "Compiled game shaders saved by {vendor} — they make games load faster.",
+    "Usuwam tylko pliki nieużywane od ponad {days} dni — gry, w które grasz teraz, zachowają swój cache. Dawno "
+    "nieuruchamiane gry przy następnym starcie przygotują shadery od nowa (pierwsze uruchomienie potrwa dłużej).":
+        "I only delete files unused for over {days} days — the games you play now keep their cache. Games you haven't "
+        "run for a long time rebuild their shaders on the next start (the first launch takes longer).",
+    "Cache shaderów NVIDIA (DirectX)": "NVIDIA shader cache (DirectX)",
+    "sterownik NVIDIA": "the NVIDIA driver",
+    "Cache shaderów NVIDIA (OpenGL/Vulkan)": "NVIDIA shader cache (OpenGL/Vulkan)",
+    "Cache shaderów AMD": "AMD shader cache",
+    "sterownik AMD": "the AMD driver",
+    "Cache shaderów Intel": "Intel shader cache",
+    "sterownik Intel": "the Intel driver",
+    "Cache shaderów DirectX (Windows)": "DirectX shader cache (Windows)",
+    "Windows (DirectX)": "Windows (DirectX)",
+    "Cache shaderów Steam": "Steam shader cache",
+    "Pozostałości instalatorów sterowników": "Driver installer leftovers",
+    "Rozpakowane pliki instalacyjne sterowników NVIDIA i AMD (C:\\NVIDIA, C:\\AMD) — zostają po instalacji.":
+        "Unpacked NVIDIA and AMD driver installer files (C:\\NVIDIA, C:\\AMD) — left behind after installing.",
+    "Nic — zainstalowane sterowniki działają dalej. Nowy instalator rozpakuje się sam, gdy będzie potrzebny.":
+        "Nothing — the installed drivers keep working. A new installer unpacks itself when it's needed.",
+    "Pobrane sterowniki NVIDIA": "Downloaded NVIDIA drivers",
+    "Sterowniki pobrane przez aplikację NVIDIA — już zainstalowane albo czekające na instalację.":
+        "Drivers downloaded by the NVIDIA app — already installed or waiting to be installed.",
+    "Aplikacja NVIDIA pobierze sterownik ponownie, jeśli będzie potrzebny.":
+        "The NVIDIA app will download the driver again if it's needed.",
+    "Niedokończone pobierania Steam": "Unfinished Steam downloads",
+    "Pliki pobierania i aktualizacji gier, które Steam zostawił (np. po przerwanej aktualizacji).":
+        "Game download and update files Steam left behind (e.g. after an interrupted update).",
+    "Usuwam tylko pliki nieruszane od tygodnia. Jeśli wstrzymałeś pobieranie gry, Steam zacznie je od nowa. Najlepiej "
+    "zamknij Steam przed czyszczeniem.":
+        "I only delete files untouched for a week. If you paused a game download, Steam will start it again. Best to "
+        "close Steam before cleaning.",
+    "Steam pobierze brakujące pliki przy następnej aktualizacji.": "Steam downloads the missing files on the next update.",
+
+    # scanners/windows_cleanup.py – Windows.old and the component store
+    "Liczę poprzednią instalację Windows (Windows.old)…": "Measuring the previous Windows installation (Windows.old)…",
+    "Poprzednia instalacja Windows (Windows.old)": "Previous Windows installation (Windows.old)",
+    "Kopia poprzedniej wersji Windows, zostawiona po dużej aktualizacji, żeby dało się do niej wrócić.":
+        "A copy of the previous Windows version, kept after a big update so you can go back to it.",
+    "Nie da się już cofnąć ostatniej dużej aktualizacji Windows (Windows i tak usuwa ten folder sam po ok. 10 dniach). "
+    "Usuwa go oficjalne Oczyszczanie dysku Windows.":
+        "You can no longer roll back the last big Windows update (Windows removes this folder itself after about 10 "
+        "days anyway). It's removed by Windows' own Disk Cleanup.",
+    "Nie da się — po usunięciu powrót do poprzedniej wersji Windows nie będzie możliwy.":
+        "It can't be — once removed, going back to the previous Windows version won't be possible.",
+    "Sprawdzam magazyn składników Windows (DISM, do minuty)…": "Checking the Windows component store (DISM, up to a minute)…",
+    "Stare składniki systemu Windows (WinSxS)": "Old Windows components (WinSxS)",
+    "Starsze wersje plików systemowych, które Windows trzyma po aktualizacjach.":
+        "Older versions of system files that Windows keeps after updates.",
+    "Windows usunie wersje zastąpione przez nowsze (oficjalne narzędzie DISM, potrwa kilka minut). Zainstalowanych już "
+    "aktualizacji nie da się potem odinstalować.":
+        "Windows removes versions replaced by newer ones (the official DISM tool, takes a few minutes). Updates that "
+        "are already installed can't be uninstalled afterwards.",
+    "Nie trzeba — działająca wersja systemu zostaje.": "No need — the working version of the system stays.",
+
+    # scanners/startup.py, scanners/winget.py
+    "Czytam programy uruchamiane razem z Windows…": "Reading programs that start with Windows…",
+    "winget nie jest zainstalowany (aplikacja „Instalator aplikacji” ze sklepu Microsoft).":
+        "winget isn't installed (the “App Installer” app from the Microsoft Store).",
+    # scanners/leftovers.py, startup.py (tasks, services), windows_cleanup.py (hibernation)
+    "Folder trafi do Kosza. Mogą w nim być ustawienia albo zapisy gier — jeśli planujesz wrócić do tego programu, zostaw go.":
+        "The folder goes to the Recycle Bin. It may hold settings or game saves – if you plan to come back to this program, keep it.",
+    "Folder z plikami programu w {where}, którego nie ma na liście zainstalowanych programów. Może to pozostałość po odinstalowanym programie albo program bez instalatora (przenośny).":
+        "A folder with program files in {where} that isn't on the list of installed programs. It may be left over from an uninstalled program, or a program without an installer (portable).",
+    "Folder w {where}, z którego nie korzysta żaden zainstalowany program — zwykle zostaje po odinstalowaniu (ustawienia, dane, logi).":
+        "A folder in {where} that no installed program uses – it's usually left behind after uninstalling (settings, data, logs).",
+    "W środku są zapisy gry — po usunięciu stracisz postępy, jeśli gra nie trzyma ich w chmurze. Folder trafi do Kosza.":
+        "It contains game saves – deleting it loses your progress unless the game keeps saves in the cloud. The folder goes to the Recycle Bin.",
+    "Przywróć go z Kosza.":
+        "Restore it from the Recycle Bin.",
+    "Pozostałość: {name}":
+        "Leftover: {name}",
+    "Szukam pozostałości po odinstalowanych programach…":
+        "Looking for leftovers of uninstalled programs…",
+    "Nie usuwaj — Windows go potrzebuje. Rozmiar dobiera sam (zależy od pamięci RAM); zmienić go można w Ustawieniach zaawansowanych systemu → Wydajność → Pamięć wirtualna, ale zwykle lepiej zostawić ustawienie automatyczne.":
+        "Don't delete it – Windows needs it. Windows picks its size (it depends on RAM); you can change it in Advanced system settings → Performance → Virtual memory, but the automatic setting is usually best.",
+    "Zmniejszysz go albo wyłączysz w zakładce „Cache i narzędzia” (tryb administratora).":
+        "You can shrink or turn it off in the “Caches & tools” tab (administrator mode).",
+    "przy logowaniu":
+        "at sign-in",
+    "przy starcie Windows":
+        "when Windows starts",
+    "codziennie":
+        "every day",
+    "co tydzień":
+        "every week",
+    "co miesiąc":
+        "every month",
+    "o ustalonej porze":
+        "at a set time",
+    "gdy komputer nic nie robi":
+        "when the computer is idle",
+    "po zdarzeniu w systemie":
+        "after a system event",
+    "po zalogowaniu albo odblokowaniu":
+        "after sign-in or unlock",
+    "po zainstalowaniu":
+        "after installation",
+    "Czytam zadania w tle i usługi…":
+        "Reading background tasks and services…",
+    "Zmniejszenie pliku hibernacji (szybkie uruchamianie zostaje)":
+        "Shrink the hibernation file (fast startup stays)",
+    "Plik hibernacji o połowę mniejszy: Windows dalej uruchamia się szybko, znika tylko opcja „Hibernuj” w menu zasilania.":
+        "A hibernation file half the size: Windows still starts fast, only the “Hibernate” option disappears from the power menu.",
+    "Nie da się hibernować komputera (rzadko używane na komputerach stacjonarnych). Szybkie uruchamianie działa jak dotąd.":
+        "The computer can't hibernate (rarely used on desktop PCs). Fast startup works as before.",
+    "W terminalu administratora: powercfg /hibernate /type full":
+        "In an administrator terminal: powercfg /hibernate /type full",
+    # scanners/startup.py (readable task names)
+    "Brave — aktualizacje przeglądarki":
+        "Brave – browser updates",
+    "Microsoft Edge — aktualizacje przeglądarki":
+        "Microsoft Edge – browser updates",
+    "Google — aktualizacje (Chrome i inne programy Google)":
+        "Google – updates (Chrome and other Google programs)",
+    "NVIDIA — sprawdzanie nowych sterowników":
+        "NVIDIA – checking for new drivers",
+    "NVIDIA App — aktualizacje":
+        "NVIDIA App – updates",
+    "OneDrive — aktualizacje":
+        "OneDrive – updates",
+    "OneDrive — raporty o działaniu":
+        "OneDrive – usage reports",
+    "OneDrive — uruchamianie przy logowaniu":
+        "OneDrive – start at sign-in",
+    "{vendor} — aktualizacje":
+        "{vendor} – updates",
 }

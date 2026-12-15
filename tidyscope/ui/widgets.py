@@ -94,8 +94,9 @@ class CheckList(ttk.Frame):
     Click the first column to select; Space selects the highlighted rows."""
 
     def __init__(self, master, app, columns, select_all=True, empty="", details=None, risk=True, preview=False,
-                 details_height=5, tech_columns=()):
-        """tech_columns: indexes (in `columns`) of technical columns – shown only in the detailed view."""
+                 details_height=5, tech_columns=(), selectable=True):
+        """tech_columns: indexes (in `columns`) of technical columns – shown only in the detailed view.
+        selectable=False: a read-only list (no checkboxes and no selection summary), e.g. drivers."""
         super().__init__(master)
         self.app = app
         self.detailed = app.detailed
@@ -181,10 +182,11 @@ class CheckList(ttk.Frame):
             mb.pack(side="left")
             app.tips.attach(mb, _("Zaznacza za Ciebie według koloru ryzyka albo według tego, jak dawno coś było "
                                 "używane. Czerwone pozycje zaznaczasz zawsze sam, klikając w kwadracik."))
-        ttk.Button(bottom, text=_("Odznacz wszystko"), command=lambda: self.check_all(False)).pack(
-            side="left", padx=app.px(6))
         self.summary = tk.StringVar(value=_("Nic nie zaznaczono"))
-        ttk.Label(bottom, textvariable=self.summary, font=app.bold).pack(side="left", padx=app.px(12))
+        if selectable:
+            ttk.Button(bottom, text=_("Odznacz wszystko"), command=lambda: self.check_all(False)).pack(
+                side="left", padx=app.px(6))
+            ttk.Label(bottom, textvariable=self.summary, font=app.bold).pack(side="left", padx=app.px(12))
         self.actions = ttk.Frame(bottom)
         self.actions.pack(side="right")
 

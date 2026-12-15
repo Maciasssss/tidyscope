@@ -8,11 +8,11 @@ from __future__ import annotations
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from . import caches, devtools, windows_cleanup
+from . import caches, devtools, gpu_game_caches, windows_cleanup
 from ..models import CleanupItem
 from .registry import registered_sources
 
-SOURCE_MODULES = (caches, devtools, windows_cleanup)  # importing them is enough to register their sources
+SOURCE_MODULES = (caches, devtools, gpu_game_caches, windows_cleanup)  # importing them is enough to register their sources
 
 
 def scan_caches(cancel, progress, on_item=None) -> list[CleanupItem]:

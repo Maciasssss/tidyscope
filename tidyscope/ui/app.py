@@ -20,6 +20,8 @@ from ..ui.dialogs import ProtectedDialog
 from ..ui.tabs.base import Tab
 from ..ui.tabs.cache import CacheTab
 from ..ui.tabs.dev import DevTab
+from ..ui.tabs.drivers import DriversTab
+from ..ui.tabs.startup import StartupTab
 from ..ui.tabs.duplicates import DuplicatesTab
 from ..ui.tabs.history import HistoryTab
 from ..ui.tabs.large_files import LargeFilesTab
@@ -30,7 +32,7 @@ from ..ui.theme import PALETTES, THEME_NAMES, make_row_images, system_prefers_da
 from ..ui.widgets import CheckList, Tooltips
 from ..utils.format import human, plural, shorten
 from ..utils.winapi import is_admin, recycle_bin_info
-from .. import i18n
+from .. import i18n, restore_point
 from ..i18n import LANGUAGES, _
 
 
@@ -212,13 +214,17 @@ class App(tk.Tk):
         self.cache_tab = CacheTab(self.nb, self)
         self.dev_tab = DevTab(self.nb, self)
         self.programs_tab = ProgramsTab(self.nb, self)
+        self.startup_tab = StartupTab(self.nb, self)
+        self.drivers_tab = DriversTab(self.nb, self)
         self.dup_tab = DuplicatesTab(self.nb, self)
         self.large_tab = LargeFilesTab(self.nb, self)
         self.history_tab = HistoryTab(self.nb, self)
-        self.tabs = [self.summary_tab, self.space_tab, self.cache_tab, self.dev_tab, self.programs_tab, self.dup_tab,
-                     self.large_tab, self.history_tab]
-        for tab, text in zip(self.tabs, [_("Podsumowanie"), _("Gdzie jest miejsce"), _("Cache i narzędzia"), _("Programowanie"),
-                                         _("Programy i gry"), _("Duplikaty"), _("Największe pliki"), _("Historia")]):
+        self.tabs = [self.summary_tab, self.space_tab, self.cache_tab, self.dev_tab, self.programs_tab, self.startup_tab,
+                     self.drivers_tab, self.dup_tab, self.large_tab, self.history_tab]
+        titles = [_("Podsumowanie"), _("Gdzie jest miejsce"), _("Cache i narzędzia"), _("Programowanie"),
+                  _("Programy i gry"), _("Autostart"), _("Aktualizacje"), _("Duplikaty"), _("Największe pliki"),
+                  _("Historia")]
+        for tab, text in zip(self.tabs, titles):
             self.nb.add(tab, text=text)
 
     def scan_all(self):
@@ -236,6 +242,8 @@ class App(tk.Tk):
             tab.refresh()
         elif tab is self.summary_tab:
             tab.update_view()
+        elif tab in (self.drivers_tab, self.startup_tab) and not tab.scanned and not self.busy:
+            tab.refresh()  # first visit: check right away (reading only, nothing is changed)
 
     def current_tab(self) -> Tab:
         return self.nametowidget(self.nb.select())
@@ -363,6 +371,27 @@ class App(tk.Tk):
             self.status_var.set(self._progress_text)
         self.after(80, self._pump)
 
+    def with_restore_point(self, reason: str, then):
+        """Offers a System Restore point before a big change (admin only), then calls `then`."""
+        if not is_admin():
+            then()
+            return
+        if not messagebox.askyesno(APP_NAME, _("Utworzyć najpierw punkt przywracania systemu przed: {reason}?\n\n"
+                                               "Zalecane — jeśli coś pójdzie nie tak, przywrócisz Windows do stanu sprzed "
+                                               "zmian (Panel sterowania → Odzyskiwanie). Zajmuje to zwykle do minuty."
+                                               ).format(reason=reason), icon="question"):
+            then()
+            return
+
+        def done(result):
+            ok, message = result
+            self.set_status(message)
+            if ok or messagebox.askyesno(APP_NAME, _("{message}\n\nKontynuować bez punktu przywracania?").format(
+                    message=message), icon="warning", default="no"):
+                then()
+
+        self.run_task(_("Tworzę punkt przywracania systemu…"), restore_point.create, done)
+
     def run_task(self, title: str, work, done, critical=False):
         """critical=True: deleting/uninstalling – when the window is closed, the program asks whether to stop."""
         if self.busy:
@@ -476,6 +505,12 @@ class App(tk.Tk):
             if needed:
                 how.append(_("Potrzebują ich inne pakiety: ") + "; ".join(
                     f"{p['name']} ← {', '.join(p['required_by'][:2])}" for p in needed[:4]))
+        # uninstalling programs and Windows commands can't be undone from the Recycle Bin → offer a restore point
+        big_change = any((r.get("mode") == Mode.UNINSTALL and not r.get("uninstall_url")) or r.get("mode") == "command"
+                         for r in rows)
+        if big_change and not is_admin():
+            how.append(_("Wskazówka: w trybie administratora TidyScope zaproponuje przed takimi zmianami punkt "
+                         "przywracania systemu."))
         careful = [r for r in rows if r.get("risk") == "careful"]
         lines = [f"• {shorten(r['title'], 110)}" for r in rows[:10]]
         if n > 10:
@@ -522,5 +557,11 @@ class App(tk.Tk):
             messagebox.showinfo(APP_NAME, text)
             after(res)
 
-        self.run_task(_("Usuwam…"), lambda: self.deletion.delete([CleanupItem.from_row(r) for r in rows], to_bin, self.cancel_event, self.progress), done,
-                      critical=True)
+        def start():
+            self.run_task(_("Usuwam…"), lambda: self.deletion.delete(
+                [CleanupItem.from_row(r) for r in rows], to_bin, self.cancel_event, self.progress), done, critical=True)
+
+        if big_change:
+            self.with_restore_point(_("odinstalowaniem programów albo sprzątaniem Windows"), start)
+        else:
+            start()

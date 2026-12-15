@@ -1,5 +1,6 @@
 @echo off
 rem Builds TidyScope.exe - a single file that runs without installing Python.
+rem Pass any argument (e.g. build_exe.bat nopause) to skip the pause at the end - for scripts and CI.
 rem Runs the code check and the tests first: if any of them fails, no .exe is built.
 rem Build tools go to a separate .venv-build folder (they don't clutter your Python).
 cd /d "%~dp0"

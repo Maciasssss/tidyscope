@@ -50,9 +50,13 @@ KNOWN_FOLDERS = {  # name (lower case) -> (what it is, what you can do)
     "xboxgames": (_("Gry z aplikacji Xbox / Microsoft Store."), _("Gry odinstalujesz w aplikacji Xbox albo w Ustawienia → Aplikacje.")),
     "wsl": (_("Dyski Linuksa (WSL) albo Dockera."),
             _("Usuwaj przez Docker Desktop (Troubleshoot → Clean / Purge data) albo polecenia wsl — nie ręcznie.")),
-    "pagefile.sys": (_("Plik wymiany pamięci Windows."), _("Nie usuwaj — Windows go potrzebuje.")),
+    "pagefile.sys": (_("Plik wymiany pamięci Windows."),
+                     _("Nie usuwaj — Windows go potrzebuje. Rozmiar dobiera sam (zależy od pamięci RAM); zmienić go "
+                       "można w Ustawieniach zaawansowanych systemu → Wydajność → Pamięć wirtualna, ale zwykle lepiej "
+                       "zostawić ustawienie automatyczne.")),
     "swapfile.sys": (_("Plik wymiany pamięci Windows."), _("Nie usuwaj — Windows go potrzebuje.")),
-    "hiberfil.sys": (_("Plik hibernacji."), _("Jeśli nie używasz hibernacji: w terminalu administratora wpisz  powercfg /h off")),
+    "hiberfil.sys": (_("Plik hibernacji."), _("Zmniejszysz go albo wyłączysz w zakładce „Cache i narzędzia” (tryb "
+                                              "administratora).")),
 }
 
 

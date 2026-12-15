@@ -283,7 +283,15 @@ def scan_programs(cancel, progress) -> list[CleanupItem]:
         usage = (0.0, "") if g.last_played else exe_usage(folder_exes(g.location, g.exe), prefetch, userassist)
         return game_item(g, measure(g.location, g.size, g.name), usage)
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        items = [i for i in pool.map(from_registry, programs) if i]
-        items += [i for i in pool.map(from_launcher, launcher_games) if i]
+    from .leftovers import scan_leftovers  # it uses this module, so it's imported here
+
+    with ThreadPoolExecutor(max_workers=1) as side:  # folders left by uninstalled programs, alongside
+        leftovers = side.submit(scan_leftovers, programs, launcher_games, cancel, progress)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            items = [i for i in pool.map(from_registry, programs) if i]
+            items += [i for i in pool.map(from_launcher, launcher_games) if i]
+        try:
+            items += leftovers.result()
+        except Exception:  # noqa: BLE001 – the leftovers are an extra; the program list must still appear
+            pass
     return items

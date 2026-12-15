@@ -57,6 +57,17 @@ TEXTS: dict[str, str] = {
         "This is your account's main folder — delete something inside it instead.",
     "Jest na Twojej liście chronionych.": "It is on your protected list.",
 
+    # restore_point.py
+    "Windows nie utworzył punktu przywracania (sprawdź, czy Ochrona systemu jest włączona dla dysku C:).":
+        "Windows didn't create a restore point (check that System Protection is turned on for drive C:).",
+    "Utworzono punkt przywracania systemu ({when}).": "System restore point created ({when}).",
+    "Windows ma już punkt przywracania z {when} — nowy można utworzyć raz na dobę, więc ten posłuży do cofnięcia "
+    "zmian.":
+        "Windows already has a restore point from {when} — a new one can be created once a day, so that one will be "
+        "used to undo the changes.",
+    "Windows nie utworzył nowego punktu przywracania (ostatni jest z {when}).":
+        "Windows didn't create a new restore point (the latest is from {when}).",
+
     # utils/format.py
     "nigdy od instalacji": "never since installation",
     "dziś": "today",
@@ -82,4 +93,6 @@ PLURALS: dict[str, tuple[str, str]] = {
     "grupa": ("group", "groups"),
     "pakiet": ("package", "packages"),
     "rok": ("year", "years"),
+    "urządzenie": ("device", "devices"),
+    "program": ("program", "programs"),
 }

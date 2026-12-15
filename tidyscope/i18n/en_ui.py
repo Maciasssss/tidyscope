@@ -429,7 +429,6 @@ TEXTS: dict[str, str] = {
     "Lista pojawi się po kliknięciu „Wczytaj programy” (albo „Skanuj wszystko”).":
         "The list appears after clicking “Load programs” (or “Scan everything”).",
     "Wczytaj programy": "Load programs",
-    "Odinstaluj zaznaczone": "Uninstall selected",
     "Nie znaleziono programów.": "No programs found.",
     "Deinstalator": "Uninstaller",
 
@@ -602,14 +601,6 @@ TEXTS: dict[str, str] = {
     "jeszcze nie uruchamiana": "not launched yet",
     "Czytam listę programów i gier…": "Reading the list of programs and games…",
     "Czytam listę zainstalowanych programów i gier…": "Reading the list of installed programs and games…",
-    "Zainstalowane programy i gry (Steam, Epic Games, Xbox, Battle.net i inne) z rozmiarem i datą ostatniego "
-    "użycia. Odinstalowanie uruchamia własny deinstalator programu albo aplikację, z której gra pochodzi — to one "
-    "pytają o potwierdzenie. Grupa „Potrzebne innym programom” (biblioteki Visual C++, .NET, sterowniki…) jest "
-    "zwinięta — zostaw ją.":
-        "Installed programs and games (Steam, Epic Games, Xbox, Battle.net and others) with their size and last-use "
-        "date. Uninstalling runs the program's own uninstaller or the app the game comes from — they ask for "
-        "confirmation. The “Needed by other programs” group (Visual C++ libraries, .NET, drivers…) is collapsed — "
-        "leave it alone.",
     "Program / gra": "Program / game",
     "Źródło / wydawca / wersja": "Source / publisher / version",
     "Programy i gry: {count} pozycji, razem {size} (w tym gry: {games}).":
@@ -620,6 +611,323 @@ TEXTS: dict[str, str] = {
         "Windows has no trace of a launch — the program may run as a service or was last used very long ago",
     "Odinstalowanie": "Uninstall",
     "Nieużywane programy i gry": "Unused programs & games",
+
+    # ui/tabs/drivers.py – Drivers
+    "Urządzenie": "Device",
+    "Data sterownika": "Driver date",
+    "Dostawca sterownika": "Driver provider",
+    "Identyfikator sprzętu": "Hardware ID",
+    "Otwórz Windows Update": "Open Windows Update",
+    "Otwiera Ustawienia → Windows Update → Aktualizacje opcjonalne. Tam zaznaczasz sterowniki do zainstalowania — "
+    "Windows pobiera je i instaluje bezpiecznie.":
+        "Opens Settings → Windows Update → Optional updates. Tick the drivers to install there — Windows downloads "
+        "and installs them safely.",
+    "Strona producenta": "Maker's website",
+    "Otwiera w przeglądarce oficjalną stronę ze sterownikami dla podświetlonego urządzenia (np. aplikacja NVIDIA, "
+    "strona AMD albo producenta płyty głównej).":
+        "Opens the official driver page for the highlighted device in your browser (e.g. the NVIDIA app, AMD's site "
+        "or the motherboard maker's site).",
+    "Sterowniki wczytane, ale nie udało się zapytać Windows Update (brak internetu?).":
+        "Drivers loaded, but Windows Update couldn't be asked (no internet?).",
+    "Sterowniki: {count} {word}, nowsze wersje w Windows Update: {updates}.":
+        "Drivers: {count} {word}, newer versions in Windows Update: {updates}.",
+    "Brak sterownika producenta karty": "The card maker's driver is missing",
+    "Karta działa na zastępczym sterowniku Windows — gry i filmy będą działać słabo. Zainstaluj sterownik producenta "
+    "karty (przycisk „Strona producenta”).":
+        "The card runs on Windows' fallback driver — games and video will run poorly. Install the card maker's "
+        "driver (the “Maker's website” button).",
+    "Nowsza wersja w Windows Update: {version}": "Newer version in Windows Update: {version}",
+    "Zainstaluj ją w Ustawienia → Windows Update → Aktualizacje opcjonalne (przycisk „Otwórz Windows Update”).":
+        "Install it in Settings → Windows Update → Optional updates (the “Open Windows Update” button).",
+    "Aktualizowany automatycznie przez Windows": "Updated automatically by Windows",
+    "Nic — Windows aktualizuje te sterowniki sam.": "Nothing — Windows keeps these drivers up to date itself.",
+    "Najnowszy sprawdzisz w aplikacji {vendor}": "Check the latest in the {vendor} app",
+    "Producent karty wydaje nowe sterowniki częściej niż Windows Update. Sprawdź w aplikacji {vendor} albo na jego "
+    "stronie (przycisk „Strona producenta”).":
+        "The card maker releases new drivers more often than Windows Update does. Check in the {vendor} app or on "
+        "its website (the “Maker's website” button).",
+    "Stary sterownik (z {year}) — sprawdź u producenta": "Old driver (from {year}) — check with the maker",
+    "Windows Update nie ma nowszego. Sprawdź stronę {vendor} (przycisk „Strona producenta”).":
+        "Windows Update has nothing newer. Check {vendor}'s website (the “Maker's website” button).",
+    "Windows Update nie ma nowszego. Jeśli urządzenie działa dobrze, nie musisz nic robić.":
+        "Windows Update has nothing newer. If the device works fine, you don't need to do anything.",
+    "Windows Update nie ma nowszej wersji": "Windows Update has no newer version",
+    "Nic pilnego. Najnowsze wersje sterowników płyty, dźwięku i sieci są na stronie {vendor}.":
+        "Nothing urgent. The latest motherboard, audio and network drivers are on {vendor}'s website.",
+    "Ten sterownik instaluje program producenta urządzenia (np. aplikacja myszy, słuchawek, kierownicy) — "
+    "aktualizuje się razem z nim.":
+        "This driver comes with the device maker's app (e.g. for a mouse, headset or wheel) — it updates together "
+        "with that app.",
+    "Nie sprawdzono (brak połączenia z Windows Update)": "Not checked (no connection to Windows Update)",
+    "Kliknij „Sprawdź sterowniki”, gdy będziesz mieć internet.": "Click “Check drivers” when you're online.",
+    "Producent urządzenia": "Device maker",
+    "Plik INF": "INF file",
+    "Wersja w Windows Update": "Version in Windows Update",
+    "BIOS płyty głównej {model}": "Motherboard BIOS {model}",
+    "Aktualizuj tylko według instrukcji producenta": "Update only following the maker's instructions",
+    "Aktualizacja BIOS-u bywa ryzykowna (np. zanik prądu w trakcie może uszkodzić płytę). Rób ją tylko, jeśli masz "
+    "problem, który nowa wersja naprawia, i dokładnie według instrukcji producenta płyty.":
+        "A BIOS update can be risky (e.g. a power cut during it can damage the motherboard). Do it only if you have "
+        "a problem the new version fixes, and exactly as the motherboard maker instructs.",
+    "Wersja BIOS-u": "BIOS version",
+    "Data BIOS-u": "BIOS date",
+    "Producent płyty": "Motherboard maker",
+    "Nie potrzebuje osobnego sterownika": "Doesn't need a separate driver",
+    "Procesor nie ma osobnego sterownika — poprawki dostarczają Windows Update i BIOS płyty głównej.":
+        "The processor has no separate driver — fixes come through Windows Update and the motherboard BIOS.",
+    "Proponowane przez Windows Update": "Offered by Windows Update",
+    "{count} do zainstalowania": "{count} to install",
+    "Do zainstalowania w Windows Update": "To install in Windows Update",
+    "Zainstaluj w Ustawienia → Windows Update → Aktualizacje opcjonalne (przycisk „Otwórz Windows Update”).":
+        "Install it in Settings → Windows Update → Optional updates (the “Open Windows Update” button).",
+    "Klasa": "Class",
+    "Rozmiar pobierania": "Download size",
+    "nowsze w Windows Update: {count}": "newer in Windows Update: {count}",
+    "Nie znaleziono sterowników.": "No drivers found.",
+    "Co zrobić": "What to do",
+    "Oficjalne źródło": "Official source",
+    "Najpierw podświetl urządzenie, które ma oficjalną stronę producenta (np. karta graficzna albo płyta główna). "
+    "Sterowniki wbudowane w Windows i te instalowane przez aplikacje urządzeń nie mają osobnej strony.":
+        "First highlight a device that has an official maker's website (e.g. the graphics card or the motherboard). "
+        "Built-in Windows drivers and those installed by device apps don't have a separate page.",
     "programy i gry nieuruchamiane od ponad pół roku (bez czerwonych)":
         "programs and games not run for over half a year (excluding red)",
+
+    # tabs
+    "Autostart": "Startup",
+    "Aktualizacje": "Updates",
+
+    # restore point (ui/app.py)
+    "Utworzyć najpierw punkt przywracania systemu przed: {reason}?\n\nZalecane — jeśli coś pójdzie nie tak, przywrócisz "
+    "Windows do stanu sprzed zmian (Panel sterowania → Odzyskiwanie). Zajmuje to zwykle do minuty.":
+        "Create a system restore point first, before: {reason}?\n\nRecommended — if something goes wrong, you can "
+        "bring Windows back to how it was before the changes (Control Panel → Recovery). It usually takes under a "
+        "minute.",
+    "{message}\n\nKontynuować bez punktu przywracania?": "{message}\n\nContinue without a restore point?",
+    "Tworzę punkt przywracania systemu…": "Creating a system restore point…",
+    "Wskazówka: w trybie administratora TidyScope zaproponuje przed takimi zmianami punkt przywracania systemu.":
+        "Tip: in administrator mode TidyScope offers a system restore point before changes like these.",
+    "odinstalowaniem programów albo sprzątaniem Windows": "uninstalling programs or cleaning up Windows",
+
+    # ui/tabs/drivers.py – Updates
+    "Sprawdzam aktualizacje…": "Checking for updates…",
+    "Sprawdzam programy (winget) i sterowniki (Windows Update)… (zwykle do minuty)":
+        "Checking programs (winget) and drivers (Windows Update)… (usually under a minute)",
+    "Nowsze wersje Twoich programów i sterowników. Programy zaktualizujesz tutaj — zaznacz je i kliknij „Aktualizuj "
+    "zaznaczone programy” (oficjalne narzędzie Windows: winget). Sterowników TidyScope nie instaluje — pyta Windows "
+    "Update o nowsze wersje i podpowiada oficjalne źródło. Instaluj sterowniki tylko z Windows Update albo ze stron "
+    "producentów, nigdy z „uniwersalnych” programów do aktualizacji sterowników.":
+        "Newer versions of your programs and drivers. Update programs right here — tick them and click “Update "
+        "selected programs” (Windows' official tool: winget). TidyScope doesn't install drivers — it asks Windows "
+        "Update for newer versions and points to the official source. Install drivers only from Windows Update or "
+        "the makers' own sites, never from “universal” driver updater programs.",
+    "Program / urządzenie": "Program / device",
+    "Dostawca / identyfikator": "Provider / ID",
+    "Kliknij „Sprawdź aktualizacje”.": "Click “Check for updates”.",
+    "Sprawdź aktualizacje": "Check for updates",
+    "Aktualizuj zaznaczone programy": "Update selected programs",
+    "Pobiera i instaluje nowsze wersje zaznaczonych programów przez winget (oficjalne narzędzie Windows). Instalator "
+    "może pokazać własne okno albo pytanie o uprawnienia.":
+        "Downloads and installs newer versions of the selected programs through winget (Windows' official tool). "
+        "An installer may show its own window or a permission prompt.",
+    "Programy z nowszą wersją: {count}.": "Programs with a newer version: {count}.",
+    "Nie udało się zapytać winget o programy.": "Couldn't ask winget about programs.",
+    "Programy z nowszą wersją (winget)": "Programs with a newer version (winget)",
+    "nie udało się sprawdzić": "couldn't check",
+    "winget nie odpowiedział": "winget didn't answer",
+    "Jeśli winget prosi o zgodę na warunki źródła, uruchom raz w terminalu: winget upgrade — i zaakceptuj je sam. "
+    "Potem kliknij „Sprawdź aktualizacje”.":
+        "If winget asks you to agree to its source terms, run it once in a terminal: winget upgrade — and accept them "
+        "yourself. Then click “Check for updates”.",
+    "{count} do aktualizacji": "{count} to update",
+    "Nowa wersja: {version}": "New version: {version}",
+    "Zaznacz i kliknij „Aktualizuj zaznaczone programy” — winget pobierze nową wersję od producenta i zainstaluje ją. "
+    "Twoje ustawienia w programie zostają.":
+        "Tick it and click “Update selected programs” — winget downloads the new version from the maker and installs "
+        "it. Your settings in the program stay.",
+    "Zainstalowana wersja": "Installed version",
+    "Nowa wersja": "New version",
+    "Identyfikator winget": "winget ID",
+    "Zaznacz programy do aktualizacji (kwadracik przy nazwie, w grupie „Programy z nowszą wersją”).":
+        "Tick the programs to update (the box next to the name, in the “Programs with a newer version” group).",
+    "\n… i jeszcze {value}": "\n… and {value} more",
+    "Zaktualizować {count} {word}?\n\n{names}\n\nwinget pobierze nowe wersje od producentów i je zainstaluje. "
+    "Instalatory mogą pokazać własne okno albo pytanie Windows o uprawnienia. Aktualizując, akceptujesz warunki "
+    "licencji tych programów — tak jak przy ręcznej instalacji. Zamknij te programy przed aktualizacją.":
+        "Update {count} {word}?\n\n{names}\n\nwinget downloads the new versions from their makers and installs them. "
+        "Installers may show their own window or a Windows permission prompt. By updating, you accept these "
+        "programs' licence terms — just like when installing them by hand. Close these programs before updating.",
+    "Aktualizuję: {name}…": "Updating: {name}…",
+    "Zaktualizowano: {count}.": "Updated: {count}.",
+    "aktualizacją programów": "updating programs",
+    "Aktualizuję programy…": "Updating programs…",
+
+    # ui/tabs/programs.py – compression
+    "Cofnij kompresję": "Undo compression",
+    "Skompresuj zaznaczone": "Compress selected",
+    "Zamiast usuwać: pliki zostają na miejscu i działają normalnie, ale zajmują mniej (wbudowana kompresja Windows, "
+    "zwykle 10–50% mniej). Najlepsze dla dawno nieużywanych gier i programów. W pełni odwracalne.":
+        "Instead of deleting: the files stay where they are and work normally, but take less space (Windows' built-in "
+        "compression, usually 10–50% less). Best for games and programs you haven't used for a long time. Fully "
+        "reversible.",
+    "Kompresja": "Compression",
+    "skompresowany {date} — zaoszczędzono {saved} (cofniesz przyciskiem „Cofnij kompresję”)":
+        "compressed {date} — saved {saved} (undo with the “Undo compression” button)",
+    "możliwa — zwykle 10–50% mniej, pliki działają dalej (przycisk „Skompresuj zaznaczone”).":
+        "possible — usually 10–50% less, the files keep working (the “Compress selected” button).",
+    "Zaznacz gry albo programy do kompresji — co najmniej 200 MB, z folderem na dysku i jeszcze nieskompresowane "
+    "(biblioteki z grupy „Potrzebne innym programom” są pomijane).":
+        "Tick games or programs to compress — at least 200 MB, with a folder on disk and not compressed yet "
+        "(libraries in the “Needed by other programs” group are skipped).",
+    "Skompresować {count} {word} ({size})?\n\n{names}\n\nPliki zostają na miejscu i działają normalnie — Windows "
+    "rozpakowuje je w locie przy odczycie. Zwykle oszczędza to 10–50% miejsca (gry z już spakowanymi plikami mniej). "
+    "Trwa kilka minut na każde kilka GB. Cofniesz to przyciskiem „Cofnij kompresję”. Zamknij te programy przed "
+    "kompresją.":
+        "Compress {count} {word} ({size})?\n\n{names}\n\nThe files stay where they are and work normally — Windows "
+        "decompresses them on the fly when they're read. This usually saves 10–50% (less for games whose files are "
+        "already packed). It takes a few minutes per few GB. Undo it with the “Undo compression” button. Close these "
+        "programs before compressing.",
+    "\n\nUwaga: {count} z nich używasz na bieżąco — kompresja najlepiej sprawdza się dla rzeczy dawno nieużywanych.":
+        "\n\nNote: you use {count} of them currently — compression works best for things you haven't used for a long "
+        "time.",
+    "\n\nPominę (za małe, bez folderu, już skompresowane albo biblioteki): {count}.":
+        "\n\nI'll skip (too small, no folder, already compressed or libraries): {count}.",
+    "Kompresuję: {name}… (może to potrwać kilka minut)": "Compressing: {name}… (this may take a few minutes)",
+    "Skompresowano: {count}. Zaoszczędzono {size}.": "Compressed: {count}. Saved {size}.",
+    "\n\nZaoszczędzono niewiele — część plików (np. w Program Files) wymaga trybu administratora, albo pliki były już "
+    "spakowane przez grę.":
+        "\n\nNot much was saved — some files (e.g. in Program Files) need administrator mode, or the game had already "
+        "packed its files.",
+    "Kompresuję…": "Compressing…",
+    "Zaznacz skompresowane gry albo programy (w szczegółach widać „Kompresja: skompresowany”).":
+        "Tick compressed games or programs (the details show “Compression: compressed”).",
+    "Cofnąć kompresję {count} {word}?\n\nPliki znów zajmą pełne miejsce — potrzeba ok. {size} wolnego miejsca.":
+        "Undo compression of {count} {word}?\n\nThe files will take their full space again — about {size} of free "
+        "space is needed.",
+    "Cofam kompresję: {name}…": "Undoing compression: {name}…",
+    "Cofnięto kompresję: {count}.": "Compression undone: {count}.",
+    "Cofam kompresję…": "Undoing compression…",
+
+    # ui/tabs/startup.py – Startup
+    "rejestr, Twoje konto (Run)": "registry, your account (Run)",
+    "rejestr, wszyscy użytkownicy (Run)": "registry, all users (Run)",
+    "rejestr, wszyscy użytkownicy (Run, 32-bit)": "registry, all users (Run, 32-bit)",
+    "folder Autostart, Twoje konto": "Startup folder, your account",
+    "folder Autostart, wszyscy użytkownicy": "Startup folder, all users",
+    "Czytam autostart…": "Reading startup programs…",
+    "Czytam programy uruchamiane razem z Windows…": "Reading programs that start with Windows…",
+    "Ostatnio uruchamiany": "Last run",
+    "Skąd startuje": "Starts from",
+    "Kliknij „Wczytaj autostart”.": "Click “Load startup programs”.",
+    "Wczytaj autostart": "Load startup programs",
+    "Wyłącz zaznaczone": "Turn off selected",
+    "Włącz zaznaczone": "Turn on selected",
+    "Wyłączone": "Off",
+    "Włączony": "On",
+    "Wyłączony": "Off",
+    " (zmiana wymaga trybu administratora)": " (changing it needs administrator mode)",
+    "przy każdym starcie Windows": "at every Windows start",
+    "Nic nie startuje razem z Windows.": "Nothing starts together with Windows.",
+    "Nieznany program": "Unknown program",
+    "Nie wiadomo, jaki program to uruchamia. Jeśli go nie rozpoznajesz, wyłącz go — w razie kłopotów włączysz go z "
+    "powrotem.":
+        "It's not known which program this starts. If you don't recognise it, turn it off — you can turn it back on "
+        "if anything goes wrong.",
+    "Wyłączenie jest bezpieczne i odwracalne: program działa dalej, gdy go otworzysz, tylko nie startuje sam. Komputer "
+    "może uruchamiać się szybciej.":
+        "Turning it off is safe and reversible: the program still works when you open it, it just doesn't start by "
+        "itself. Your computer may start faster.",
+    "Plik programu": "Program file",
+    "Zaznacz programy, które mają być włączone.": "Tick the programs that should be turned on.",
+    "Zaznacz programy, które mają przestać startować razem z Windows.":
+        "Tick the programs that should stop starting together with Windows.",
+    "Włączyć autostart {count} {word}?\n\n{names}": "Turn on startup for {count} {word}?\n\n{names}",
+    "Włączono: {count}.": "Turned on: {count}.",
+    "Wyłączono: {count}. Zmiana zadziała przy następnym starcie Windows.":
+        "Turned off: {count}. The change takes effect at the next Windows start.",
+    # ui/tabs/programs.py (leftovers), ui/tabs/startup.py (tasks, services)
+    "Pozostałości po odinstalowanych programach":
+        "Leftovers of uninstalled programs",
+    "ostatnia zmiana jakiegokolwiek pliku w folderze":
+        "the last change of any file in the folder",
+    "Zainstalowane programy i gry (Steam, Epic Games, Xbox, Battle.net i inne) z rozmiarem i datą ostatniego użycia. Odinstalowanie uruchamia własny deinstalator programu albo aplikację, z której gra pochodzi — to one pytają o potwierdzenie. Grupa „Potrzebne innym programom” (biblioteki Visual C++, .NET, sterowniki…) jest zwinięta — zostaw ją. Na dole: foldery, które zostały po odinstalowanych programach (trafiają do Kosza).":
+        "Installed programs and games (Steam, Epic Games, Xbox, Battle.net and others) with their size and when they were last used. Uninstalling runs the program's own uninstaller or the app the game comes from – they ask for confirmation. The “Needed by other programs” group (Visual C++ libraries, .NET, drivers…) is collapsed – leave it alone. At the bottom: folders left behind by uninstalled programs (they go to the Recycle Bin).",
+    "Odinstaluj / usuń zaznaczone":
+        "Uninstall / delete selected",
+    "Pozostałości po odinstalowanych: {count} ({size}).":
+        "Leftovers of uninstalled programs: {count} ({size}).",
+    "Ostatnia zmiana":
+        "Last changed",
+    "Dlaczego tu jest":
+        "Why it's listed",
+    "Nazwa folderu nie pasuje do żadnego zainstalowanego programu, gry ani usługi, nic z niego nie korzysta, a od ponad {days} dni nic się w nim nie zmieniło.":
+        "The folder's name matches no installed program, game or service, nothing uses it, and nothing in it has changed for over {days} days.",
+    "Uprawnienia":
+        "Permissions",
+    "Usunięcie wymaga trybu administratora (przycisk u góry).":
+        "Deleting it needs administrator mode (the button at the top).",
+    "Harmonogram zadań":
+        "Task Scheduler",
+    "usługa Windows":
+        "Windows service",
+    "Programy — startują razem z Windows":
+        "Programs – start with Windows",
+    "Zadania w tle (Harmonogram zadań) — włączone":
+        "Background tasks (Task Scheduler) – on",
+    "Usługi innych firm — startują automatycznie":
+        "Other companies' services – start automatically",
+    "Automatyczna":
+        "Automatic",
+    "Ręczna (przełączona przez TidyScope)":
+        "Manual (switched by TidyScope)",
+    "Włączone":
+        "On",
+    "gdy program jej potrzebuje":
+        "when a program needs it",
+    "jeszcze nie uruchamiane":
+        "not run yet",
+    "Zostaw włączone — to ochrona komputera (antywirus albo jego aktualizacje).":
+        "Leave it on – it protects your computer (an antivirus or its updates).",
+    "Zostaw włączone — to aktualizator przeglądarki. Dzięki niemu dostajesz poprawki bezpieczeństwa.":
+        "Leave it on – it's a browser updater. It brings you security fixes.",
+    "Zostaw włączone — to program sterownika albo urządzenia (dźwięk, grafika, kierownica, pad, touchpad). Bez niego coś może przestać działać.":
+        "Leave it on – it belongs to a driver or a device (sound, graphics, a wheel, a gamepad, a touchpad). Without it something may stop working.",
+    "To tylko automatyczne aktualizacje programu. Po wyłączeniu program przestanie się sam aktualizować — nowsze wersje pokaże zakładka „Aktualizacje”. Wyłączenie jest odwracalne.":
+        "These are just the program's automatic updates. Turned off, the program stops updating itself – the “Updates” tab will show newer versions. Turning it off is reversible.",
+    "Usługa przejdzie na uruchamianie „ręczne”: wystartuje, gdy program jej potrzebuje, ale nie przy każdym starcie Windows. Jeśli program, do którego należy, zacznie działać gorzej, włącz ją z powrotem. Wyłącz tylko, jeśli wiesz, do czego służy.":
+        "The service switches to “manual” start: it starts when a program needs it, but not with every Windows start. If the program it belongs to starts working worse, turn it back on. Only turn it off if you know what it's for.",
+    "Zadanie w tle uruchamiane przez Harmonogram zadań. Po wyłączeniu nie będzie startować samo — włączysz je z powrotem tutaj. Wyłącz, jeśli nie wiesz, po co jest, albo nie używasz programu.":
+        "A background task started by Task Scheduler. Turned off, it won't start by itself – you can turn it back on here. Turn it off if you don't know what it's for or don't use the program.",
+    "Programy, zadania w tle i usługi, które uruchamiają się same — każde wydłuża start komputera i zajmuje pamięć, nawet gdy z niego nie korzystasz. Wyłączenie niczego nie usuwa: program dalej działa, gdy go otworzysz, tylko nie startuje sam. Włączysz go z powrotem tutaj. Czerwone (ochrona antywirusowa, aktualizacje przeglądarek, programy sterowników) zostaw włączone.":
+        "Programs, background tasks and services that start by themselves – each one makes your computer start slower and uses memory, even when you don't use it. Turning one off deletes nothing: the program still works when you open it, it just doesn't start by itself. You can turn it back on here. Leave the red ones (antivirus, browser updates, driver programs) on.",
+    "Autostart: {on} z {count} pozycji startuje samo (programy, zadania w tle, usługi).":
+        "Startup: {on} of {count} items start by themselves (programs, background tasks, services).",
+    "Wyłączyć autostart {count} {word}?\n\n{names}\n\nNic nie zostanie usunięte — programy będą działać, gdy je otworzysz. Włączysz je z powrotem tutaj.":
+        "Turn off startup for {count} {word}?\n\n{names}\n\nNothing will be deleted – the programs will work when you open them. You can turn them back on here.",
+    "\n\nUsługi przejdą na uruchamianie „ręczne” — wystartują, gdy program ich potrzebuje.":
+        "\n\nServices switch to “manual” start – they start when a program needs them.",
+    "\n\nUWAGA: {count} z nich to ochrona komputera, aktualizator przeglądarki albo program sterownika — zwykle lepiej zostawić je włączone.":
+        "\n\nNOTE: {count} of them protect your computer, update a browser or belong to a driver – it's usually better to leave them on.",
+    # ui/tabs/startup.py, programs.py (fixes)
+    "bez zmian od pół roku: {count} ({size})":
+        "unchanged for half a year: {count} ({size})",
+    "Skrypt uruchamiany przez {exe} — to nie osobny program, tylko polecenia zapisane w zadaniu.":
+        "A script run by {exe} – not a separate program, just commands stored in the task.",
+    "Program z folderu {folder} (bez opisu w pliku).":
+        "A program from the {folder} folder (its file has no description).",
+    "Zadanie dodał: {who}.":
+        "Task added by: {who}.",
+    # ui/tabs/startup.py (switching in the background)
+    "Opis usługi (z Windows)":
+        "Service description (from Windows)",
+    "Włączam: {name}…":
+        "Turning on: {name}…",
+    "Wyłączam: {name}…":
+        "Turning off: {name}…",
+    "\n\nPrzerwano — pozostałych pozycji nie zmieniono: {count}.":
+        "\n\nStopped – the remaining items were left unchanged: {count}.",
+    "Włączam autostart…":
+        "Turning startup on…",
+    "Wyłączam autostart…":
+        "Turning startup off…",
 }
