@@ -13,11 +13,14 @@ from pathlib import Path
 from ..config import HOME, LOCAL, NO_WINDOW, WINDIR
 from ..models import CleanupItem, Mode, Risk
 from ..utils.fs import dir_size, last_access
+from ..utils.scan_cache import CACHE
 from ..utils.winapi import is_admin, total_ram
 from .registry import cache_source
 from ..i18n import _
 
 ADMIN_NOTE = _(" Wymaga uruchomienia TidyScope jako administrator.")
+COMPONENT_STORE_KEY = "component_store"
+COMPONENT_STORE_MAX_AGE = 24 * 3600
 
 
 def _admin(item: CleanupItem) -> CleanupItem:
@@ -142,13 +145,19 @@ def component_store(cancel, progress):
     """WinSxS: old versions of system components kept after updates. Analysing needs administrator rights."""
     if not is_admin() or cancel.is_set():
         return
-    progress(_("Sprawdzam magazyn składników Windows (DISM, do minuty)…"))
-    try:
-        res = subprocess.run(["Dism.exe", "/Online", "/Cleanup-Image", "/AnalyzeComponentStore", "/English"],
-                             capture_output=True, text=True, errors="replace", timeout=300, creationflags=NO_WINDOW)
-    except (OSError, subprocess.SubprocessError):
-        return
-    recommended, size = parse_component_store(res.stdout)
+    known = CACHE.get(COMPONENT_STORE_KEY, COMPONENT_STORE_MAX_AGE)  # DISM takes ~30 s – its answer is kept a day
+    if known is None:
+        progress(_("Sprawdzam magazyn składników Windows (DISM, do minuty)…"))
+        try:
+            res = subprocess.run(["Dism.exe", "/Online", "/Cleanup-Image", "/AnalyzeComponentStore", "/English"],
+                                 capture_output=True, text=True, errors="replace", timeout=300, creationflags=NO_WINDOW)
+        except (OSError, subprocess.SubprocessError):
+            return
+        if res.returncode != 0 or cancel.is_set():
+            return
+        known = list(parse_component_store(res.stdout))
+        CACHE.put(COMPONENT_STORE_KEY, known)
+    recommended, size = known
     if recommended and size:
         yield _admin(CleanupItem(
             _("Stare składniki systemu Windows (WinSxS)"), [],
@@ -156,7 +165,8 @@ def component_store(cancel, progress):
             _("Windows usunie wersje zastąpione przez nowsze (oficjalne narzędzie DISM, potrwa kilka minut). "
               "Zainstalowanych już aktualizacji nie da się potem odinstalować."),
             _("Nie trzeba — działająca wersja systemu zostaje."), risk=Risk.SAFE, mode=Mode.COMMAND,
-            command=["Dism.exe", "/Online", "/Cleanup-Image", "/StartComponentCleanup"], size=size, estimate=True))
+            command=["Dism.exe", "/Online", "/Cleanup-Image", "/StartComponentCleanup"], size=size, estimate=True,
+            meta={"forget": COMPONENT_STORE_KEY}))
 
 
 def wsl_disks() -> list[Path]:

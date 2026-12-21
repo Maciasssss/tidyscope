@@ -30,18 +30,19 @@ cyfrowo); wybierz *Więcej informacji → Uruchom mimo to* albo zbuduj .exe samo
 |---|---|
 | **Podsumowanie** | „Skanuj wszystko” jednym kliknięciem: ile miejsca możesz odzyskać, ile z tego bezpiecznie, w których kategoriach. „Zaznacz bezpieczne” zaznacza tylko zielone pozycje. |
 | **Gdzie jest miejsce** | Drzewo folderów posortowane według rozmiaru — od dysku w dół. Pokaż w Eksploratorze albo usuń do Kosza. |
-| **Cache i narzędzia** | Pliki tymczasowe, raporty błędów i zrzuty awarii, cache przeglądarek (Chrome, Edge) i narzędzi: pip, uv, Poetry, Hugging Face, PyTorch, npm, Yarn, Pub (Flutter), Gradle, NuGet, Go, Playwright, Cypress, Conda, Docker. Do tego stare wersje rozszerzeń edytorów i dane starych wersji IDE, emulatory i obrazy systemu Androida. **Pozostałości po grach i grafice:** cache shaderów NVIDIA / AMD / Intel / DirectX / Steam (tylko pliki nieużywane od ponad 30 dni, więc gry, w które grasz, zachowują swój), rozpakowane instalatory sterowników (`C:\NVIDIA`, `C:\AMD`) i niedokończone pobierania Steam. W trybie administratora: pobrane aktualizacje Windows, Delivery Optimization, plik hibernacji (wyłączenie albo samo zmniejszenie o połowę z zachowaniem szybkiego uruchamiania), zmniejszanie dysków WSL/Docker (`.vhdx`), poprzednia instalacja Windows (`Windows.old`, przez wbudowane Oczyszczanie dysku) i stare składniki systemu (WinSxS, przez oficjalne narzędzie DISM). |
+| **Cache i narzędzia** | Pliki tymczasowe, raporty błędów i zrzuty awarii, cache przeglądarek (Chrome, Edge) i narzędzi: pip, uv, Poetry, Hugging Face, PyTorch, npm, Yarn, Pub (Flutter), Gradle, NuGet, Go, Playwright, Cypress, Conda, Docker. Do tego stare wersje rozszerzeń edytorów i dane starych wersji IDE, emulatory i obrazy systemu Androida. **Pozostałości po grach i grafice:** cache shaderów NVIDIA / AMD / Intel / DirectX / Steam (tylko pliki nieużywane od ponad 30 dni, więc gry, w które grasz, zachowują swój), rozpakowane instalatory sterowników (`C:\NVIDIA`, `C:\AMD`) i niedokończone pobierania Steam. W trybie administratora: pobrane aktualizacje Windows, Delivery Optimization, plik hibernacji (wyłączenie albo samo zmniejszenie o połowę z zachowaniem szybkiego uruchamiania), zmniejszanie dysków WSL/Docker (`.vhdx`), poprzednia instalacja Windows (`Windows.old`, przez wbudowane Oczyszczanie dysku) i stare składniki systemu (WinSxS, przez oficjalne narzędzie DISM). **Stare wersje sterowników**, które Windows trzyma po aktualizacji (nigdy używana ani najnowsza), usuwane wbudowanym narzędziem Windows `pnputil`. |
 | **Programowanie** | Foldery w projektach: `venv`, `node_modules`, pliki budowania Flutter/Dart i Rust, cache Godot i Unity. Nieużywane pakiety Pythona (sprawdza importy w Twoich projektach i datę ostatniego użycia), globalne pakiety npm, zainstalowane środowiska (Python, Node.js z nvm, Java, .NET, Rust, Flutter). |
 | **Programy i gry** | Zainstalowane programy i gry w grupach: **Gry**, **Programy**, **Potrzebne innym programom** (Visual C++, .NET, sterowniki – zwinięta i oznaczona na czerwono) oraz **Pozostałości po odinstalowanych programach** – foldery w AppData, ProgramData i Program Files, z których nie korzysta żaden zainstalowany program, usługa ani skrót i w których od ponad 60 dni nic się nie zmieniło (żółte albo czerwone, gdy są w nich programy lub zapisy gier; usuwane do Kosza). Gry odczytywane prosto ze Steam (wszystkie biblioteki, dokładny rozmiar i data ostatniej gry), Epic Games i Xbox, a także gry z Battle.net, EA, Riot, Ubisoft i GOG. Ostatnie użycie pozostałych programów – z historii uruchomień Windows. Filtry: nieużywane od 3 miesięcy / pół roku / roku, bez śladu uruchomienia. Programy usuwa ich własny deinstalator; gry ze Steam są przekazywane Steamowi, który pyta o potwierdzenie. Zamiast odinstalowywać, rzadko używane gry i programy możesz **skompresować**: pliki zostają i działają, ale zajmują 10–50% mniej (wbudowana kompresja Windows, w pełni odwracalna przyciskiem **Cofnij kompresję**). |
 | **Autostart** | Wszystko, co startuje samo: programy (co to jest i kiedy ostatnio uruchamiałeś je sam), **zadania w tle** z Harmonogramu zadań (aktualizatory, powiadomienia – z informacją, kiedy się uruchamiają) i **usługi innych firm** startujące automatycznie. Wyłączenie niczego nie usuwa: programy mają ten sam przełącznik co Menedżer zadań, zadania są wyłączane w Harmonogramie, a usługi przechodzą na „Ręczne” (dalej startują, gdy program ich potrzebuje, a ponowne włączenie przywraca dokładnie poprzednie ustawienie). Antywirus, aktualizatory przeglądarek (poprawki bezpieczeństwa) i programy sterowników (dźwięk, grafika, kierownice, pady) są oznaczone na czerwono i nigdy nie są zaznaczane automatycznie. |
-| **Aktualizacje** | **Programy:** nowsze wersje znalezione przez winget (oficjalny menedżer pakietów Windows) — zaznacz je i kliknij **Aktualizuj zaznaczone programy**. **Sterowniki** według urządzeń (karta graficzna, dźwięk, płyta główna i chipset, procesor, sieć, Bluetooth, dyski, USB): pyta Windows Update, jakie nowsze sterowniki czekają, a dla reszty pokazuje oficjalne źródło (aplikacje NVIDIA / AMD / Intel, strona producenta płyty głównej). Sterowników TidyScope sam nie instaluje — **Otwórz Windows Update** prowadzi do Aktualizacji opcjonalnych. BIOS jest pokazany z ostrzeżeniem, żeby aktualizować go tylko według instrukcji producenta. |
+| **Aktualizacje** | Programy i sterowniki w czytelnych sekcjach — programy, karta graficzna, procesor i chipset, dźwięk i słuchawki, płyta główna i BIOS, sieć, dyski, urządzenia oraz sterowniki samego Windows (zwinięte) — i przełącznik: **Wszystko / Zalecane / Nie wymaga aktualizacji / Zbędne**. Każda pozycja ma kolorowy stan, więc od razu widać, co warto zrobić. **Programy:** nowsze wersje znalezione przez winget (oficjalny menedżer pakietów Windows) — zaznacz je i kliknij **Aktualizuj zaznaczone programy**. **Sterowniki:** pyta Windows Update, jakie nowsze sterowniki czekają, a dla reszty pokazuje oficjalne źródło (aplikacje NVIDIA / AMD / Intel, strona producenta płyty głównej). Oferty Windows Update *starsze* od tego, co masz (częste przy NVIDIA), są oznaczone jako zbędne. **Stare kopie sterowników**, które Windows trzyma po aktualizacjach (przy NVIDIA kilka GB), też są na liście — usuniesz je w „Cache i narzędzia”. Sterowników TidyScope sam nie instaluje — **Otwórz Windows Update** prowadzi do Aktualizacji opcjonalnych. BIOS jest pokazany z ostrzeżeniem, żeby aktualizować go tylko według instrukcji producenta. |
 | **Duplikaty** | Identyczne pliki (porównanie zawartości) albo podobne zdjęcia. Automatyczne zaznaczanie: „zostaw oryginały”, najnowszą, najstarszą albo kopie w wybranym folderze. Podgląd zdjęć, zamiana kopii na dowiązania twarde (plik zostaje w obu miejscach, a miejsce zajmuje raz). |
 | **Największe pliki** | Lista największych plików na dysku (domyślnie z pominięciem folderów systemowych, programów i katalogów programistycznych). |
 | **Historia** | Dziennik wszystkich usunięć i licznik „łącznie odzyskano”. Przywracanie plików z Kosza dokładnie na swoje miejsce i ponowna instalacja odinstalowanych pakietów Pythona. |
 
-Każda lista ma domyślnie widok prosty — tylko to, co potrzebne do decyzji: co to jest, ile zajmuje, kiedy było ostatnio używane i co się stanie po usunięciu. Zaznacz **Szczegóły techniczne** (prawy dolny róg), żeby zobaczyć też ścieżki, polecenia, wersje, wydawców i to, skąd wiadomo, kiedy coś było używane.
+Każda lista ma domyślnie widok prosty — tylko to, co potrzebne do decyzji: co to jest, ile zajmuje, kiedy było ostatnio używane i co się stanie po usunięciu. Włącz **Szczegóły techniczne** (Ustawienia – ikona suwaków na dole lewego paska), żeby zobaczyć też ścieżki, polecenia, wersje, wydawców i to, skąd wiadomo, kiedy coś było używane.
 
-Poza tym: tryb jasny i ciemny, szukanie na każdej liście, menu „Zaznacz” według ryzyka lub wieku,
+Poza tym: nowoczesny, ciemny interfejs (szklane panele, „płynny” wskaźnik dysku w Podsumowaniu, płynne animacje,
+które słuchają ustawienia Windows „ogranicz animacje”), szukanie na każdej liście (Ctrl+F), menu „Zaznacz” według ryzyka lub wieku,
 opcjonalne przypomnienie raz w tygodniu (tylko powiadomienie — nigdy nie usuwa niczego samo).
 
 ## Bezpieczeństwo
@@ -60,7 +61,8 @@ opcjonalne przypomnienie raz w tygodniu (tylko powiadomienie — nigdy nie usuwa
 ## Wymagania
 
 * Windows — program jest testowany na Windows 11
-* [Python](https://www.python.org/downloads/) — testowany na wersji 3.13 (Tkinter jest w standardowym instalatorze)
+* [Python](https://www.python.org/downloads/) — testowany na wersji 3.13
+* [pywebview](https://pypi.org/project/pywebview/) — okno; korzysta z Microsoft Edge WebView2, wbudowanego w Windows 11
 * opcjonalnie [Pillow](https://pypi.org/project/pillow/) — podgląd zdjęć i wyszukiwanie podobnych zdjęć
   (bez niego reszta programu działa normalnie)
 
@@ -71,7 +73,7 @@ opcjonalne przypomnienie raz w tygodniu (tylko powiadomienie — nigdy nie usuwa
 ```powershell
 git clone https://github.com/Maciasssss/tidyscope.git
 cd tidyscope
-python -m pip install pillow    # opcjonalnie
+python -m pip install pywebview pillow    # pillow opcjonalnie
 ```
 
 Potem dwuklik na **`Run TidyScope.bat`** (otwiera program bez okna konsoli) albo w terminalu:
@@ -106,7 +108,7 @@ W swoim folderze (albo w `%LOCALAPPDATA%\TidyScope`, jeśli do folderu programu 
 |---|---|
 | `dziennik_usuniec.txt` | co, kiedy i jak zostało usunięte |
 | `odinstalowane_pakiety.txt` | odinstalowane pakiety Pythona i npm (do ponownej instalacji) |
-| `ustawienia.json` | język, motyw, lista Chronione, ostatnio wybrane foldery |
+| `ustawienia.json` | język, opcje, lista Chronione, ostatnio wybrane foldery |
 | `ostatni_skan.json` | wynik ostatniego skanu do ekranu Podsumowanie |
 
 Te pliki są w `.gitignore` — to Twoje dane, nie część kodu.

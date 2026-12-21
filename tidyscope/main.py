@@ -25,8 +25,8 @@ def main():
         bring_window_to_front(_("{APP_NAME} — porządki na dysku").format(APP_NAME=APP_NAME))
         return
     enable_dpi_awareness()
-    from .ui.app import App
-    App().mainloop()
+    from .gui.window import run
+    run()
     # Window closed, settings saved. End the process right away so background work
     # (or a running command) doesn't keep the program alive.
     os._exit(0)

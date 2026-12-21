@@ -4,6 +4,7 @@ dziennik_usuniec.txt
 odinstalowane_pakiety.txt
 ustawienia.json
 ostatni_skan.json
+pamiec_pomiarow.json
 
 # Build output - build_exe.bat recreates it
 TidyScope.exe

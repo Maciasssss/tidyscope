@@ -6,7 +6,8 @@ The program is split into layers. Dependencies only go **down** — the UI uses 
 but the scanners and deletion know nothing about the window (so they can be tested without a UI).
 
 ```
-ui/            window, tabs, widgets                     ← uses everything below
+gui/web/       the page: HTML, CSS, JS (no logic, no texts)  ← shows what gui/ sends
+gui/          window (pywebview), tab controllers, list model  ← uses everything below
 scanners/      "what takes up space" (each source separately)
 deletion.py    "how to delete" (strategies)  history.py  log, Recycle Bin, restore
 safety.py      "what must never be touched"  reminder.py  weekly reminder
@@ -30,14 +31,22 @@ written in Polish first) and every one of them has an English translation — se
 | `scanners/catalog.py` | collects all "Caches & tools" sources |
 | `scanners/games.py` | games straight from the launchers (Steam libraries and manifests, Epic, Xbox) and recognising games among Windows programs |
 | `scanners/drivers.py` | installed drivers by category, driver updates offered by Windows Update (read-only search) and the official source for each device |
+| `scanners/update_advisor.py` | the “Updates” tab's decisions without any window or system call: which section (graphics card, processor and chipset, audio and headsets, motherboard and BIOS, network, drives, devices, system) and which state (recommended, check, careful, up to date, automatic, unnecessary) each program and driver gets |
+| `scanners/driver_store.py` | old versions of drivers that Windows keeps after an update (e.g. NVIDIA, ~1–3 GB each): only third-party packages, never the newest version of a driver, never one a device uses; removal goes through Windows' own `pnputil /delete-driver` (without `/force`) |
 | `scanners/gpu_game_caches.py` | shader caches (NVIDIA, AMD, Intel, DirectX, Steam), driver installer leftovers, unfinished Steam downloads |
 | `scanners/startup.py` | what starts by itself: Run keys and Startup folders (Task Manager's own switch, StartupApproved), Task Scheduler tasks outside `\Microsoft\` (schtasks) and other companies' automatic services (Automatic ↔ Manual via `sc config`, the original start type remembered in the settings) |
 | `scanners/leftovers.py` | folders left by uninstalled programs: a folder is listed only if its name matches nothing installed, no known path (programs, services, startup entries, Start-menu shortcuts, running programs, PATH) points inside it and nothing in it changed for 60 days; driver packages are never listed |
 | `scanners/winget.py` | program updates through winget (listing, and updating only what the user confirmed) |
 | `compression.py` | reversible Windows compression (compact.exe /EXE) of rarely used games and programs |
 | `restore_point.py` | a System Restore point before uninstalling programs, cleaning Windows or updating programs |
+| `utils/scan_cache.py` | remembers slow measurements between runs (the DISM component-store analysis, ~30 s) for a day; forgotten after cleaning |
 | `utils/vdf.py` | reader for Steam's KeyValues files (libraryfolders.vdf, appmanifest_*.acf) |
-| `ui/app.py` | main window, background tasks, the shared delete confirmation |
+| `gui/app.py` | the controller: tabs, background tasks, “Scan everything” (the scans run at the same time) – no window code; talks to the window through a `Bridge` |
+| `gui/confirm.py` | the texts of the shared delete confirmation and its report (what goes where, the restore-point offer) |
+| `gui/listmodel.py` | `ListModel` – rows, groups, risk, checkboxes, search, sorting (what the old checkbox list did, without Tk) |
+| `gui/tabs/` | one controller per tab: toolbar controls, actions (`do_<action>`), details; `ScanTab` = scan in the background → show |
+| `gui/window.py` | the pywebview window: `WebBridge` (the page long-polls for views and questions; only the newest view of each tab is kept) and `Api` (what the page may call) |
+| `gui/web/` | the page itself: virtualised lists, the Summary's liquid gauge, dialogs, menus; `?mock` shows sample data in a browser |
 | `i18n/__init__.py` | language selection, `_()` and `plural()` |
 
 ## Patterns and principles
@@ -53,7 +62,12 @@ written in Polish first) and every one of them has an English translation — se
 * **Model / view model** – scanners return `CleanupItem`; the list in the window keeps its dict form (`to_row`).
 * **Dependency inversion** – `DeletionService` receives the safety policy and the logs in its constructor, so tests
   pass their own (temporary files instead of your real log).
-* **Single responsibility** – each module does one thing; the longest file is the checkbox list widget.
+* **Chain of responsibility** (`scanners/update_advisor.py`) – `DRIVER_RULES` is a list of small rules; the first one
+  that knows a driver decides its state. A new case = a new rule in the list, nothing else changes.
+* **Composite** – “Scan everything” runs the tabs' own scans side by side and shows each result as it arrives.
+* **Speed** – a click on a checkbox sends the page only the selection (`checks`), not the whole list again; the whole
+  view is sent only when the rows change (`ListModel.shape`). The page keeps its animations running between updates.
+* **Single responsibility** – each module does one thing; the page (`gui/web/app.js`) only draws what Python sends and reports clicks back.
 
 ## Safety (layers of protection)
 
@@ -83,7 +97,7 @@ UI texts are written in Polish in the code and marked with `_()` – just like s
 
 ```python
 from ..i18n import _
-ttk.Button(bar, text=_("Usuń zaznaczone"))
+action("delete", _("Usuń zaznaczone"), primary=True)
 _("Zaznaczono {count} {word}").format(count=n, word=plural(n, "pozycja", "pozycje", "pozycji"))
 ```
 

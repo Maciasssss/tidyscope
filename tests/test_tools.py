@@ -9,7 +9,7 @@ from unittest import mock
 from tidyscope import compression, restore_point
 from tidyscope.models import Mode, Risk
 from tidyscope.scanners import gpu_game_caches, startup, windows_cleanup, winget
-from tidyscope.ui.tabs.startup import risk_of
+from tidyscope.gui.tabs.startup import risk_of
 
 
 class StartupTest(unittest.TestCase):

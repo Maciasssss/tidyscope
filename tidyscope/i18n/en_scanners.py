@@ -474,15 +474,8 @@ TEXTS: dict[str, str] = {
 
     # scanners/drivers.py
     "Karta graficzna": "Graphics card",
-    "Dźwięk": "Audio",
-    "Płyta główna i chipset": "Motherboard and chipset",
-    "Procesor": "Processor",
-    "Sieć (Ethernet, Wi-Fi)": "Network (Ethernet, Wi-Fi)",
     "Bluetooth": "Bluetooth",
-    "Dyski i kontrolery dysków": "Drives and drive controllers",
-    "USB i urządzenia (mysz, klawiatura, pady)": "USB and devices (mouse, keyboard, gamepads)",
     "Inne urządzenia": "Other devices",
-    "Wbudowane sterowniki Windows (Microsoft)": "Built-in Windows drivers (Microsoft)",
     "Czytam zainstalowane sterowniki…": "Reading installed drivers…",
     "Pytam Windows Update o nowsze sterowniki… (zwykle do minuty, potrzebny internet)":
         "Asking Windows Update for newer drivers… (usually under a minute, needs internet)",
@@ -616,4 +609,90 @@ TEXTS: dict[str, str] = {
         "OneDrive – start at sign-in",
     "{vendor} — aktualizacje":
         "{vendor} – updates",
+    "karta graficzna":
+        "graphics card",
+    "dźwięk":
+        "audio",
+    "sieć":
+        "network",
+    "urządzenie (mysz, klawiatura, pad)":
+        "device (mouse, keyboard, gamepad)",
+    "USB":
+        "USB",
+    "płyta główna i chipset":
+        "motherboard and chipset",
+    "dodatek do sterownika":
+        "driver extension",
+    "składnik sterownika":
+        "driver component",
+    "efekty dźwięku":
+        "audio effects",
+    "kamera":
+        "camera",
+    "drukarka":
+        "printer",
+    "Windows usunie tę wersję ze swojego magazynu sterowników (oficjalne narzędzie pnputil). Sterownika, którego używa jakieś urządzenie, Windows nie pozwoli usunąć. Stracisz tylko możliwość cofnięcia sterownika do tej wersji.":
+        "Windows removes this version from its driver store (the official pnputil tool). Windows won't let a driver that a device is using be removed. You only lose the option to roll the driver back to this version.",
+    "Starszą wersję pobierzesz w razie potrzeby ze strony producenta (np. archiwum sterowników NVIDIA).":
+        "If you ever need the older version, download it from the maker's site (e.g. NVIDIA's driver archive).",
+    "Szukam starych wersji sterowników…":
+        "Looking for old driver versions…",
+    "Stara wersja sterownika: {label} {version}":
+        "Old driver version: {label} {version}",
+    "Kopia starszej wersji sterownika z {date}, którą Windows trzyma po aktualizacji. Żadne urządzenie jej nie używa — działa nowsza wersja.":
+        "A copy of an older driver version from {date} that Windows keeps after an update. No device uses it – a newer version is running.",
+    "Zalecana":
+        "Recommended",
+    "Nie sprawdzono":
+        "Not checked",
+    "Aktualny":
+        "Up to date",
+    "Automatycznie":
+        "Automatic",
+    "Zbędne":
+        "Unnecessary",
+    "Zalecane":
+        "Recommended",
+    "Nie wymaga aktualizacji":
+        "No update needed",
+    "Procesor i chipset":
+        "Processor and chipset",
+    "Dźwięk i słuchawki":
+        "Audio and headsets",
+    "Płyta główna i BIOS":
+        "Motherboard and BIOS",
+    "Sieć i Bluetooth":
+        "Network and Bluetooth",
+    "Dyski":
+        "Drives",
+    "Mysz, klawiatura, pady, kamera i USB":
+        "Mouse, keyboard, gamepads, camera and USB",
+    "Systemowe (sterowniki Windows)":
+        "System (Windows drivers)",
+    "Jeśli urządzenie działa dobrze, nie musisz nic robić.":
+        "If the device works well, there's nothing you need to do.",
+    "Aktualny — Windows Update nie ma nowszej wersji":
+        "Up to date – Windows Update has no newer version",
+    "Kliknij „Sprawdź aktualizacje”, gdy będziesz mieć internet.":
+        "Click “Check for updates” when you're online.",
+    "Urządzenie wirtualne — nie wymaga aktualizacji":
+        "Virtual device – no update needed",
+    "To nie jest sprzęt, tylko część Windows albo programu (VPN, maszyny wirtualne). Aktualizuje się razem z nimi.":
+        "This isn't hardware but part of Windows or of a program (VPN, virtual machines). It's updated together with them.",
+    "Stary, ale Windows Update nie ma nowszego (z {year})":
+        "Old, but Windows Update has nothing newer (from {year})",
+    "Procesor nie ma osobnego sterownika — poprawki dostarczają Windows Update i BIOS płyty głównej. Sterowniki chipsetu znajdziesz w tej samej sekcji.":
+        "A processor has no driver of its own – fixes come through Windows Update and the motherboard's BIOS. Chipset drivers are in the same section.",
+    "Żadne urządzenie jej nie używa — działa nowsza wersja. Usuniesz ją w zakładce „Cache i narzędzia” (w trybie administratora) — przycisk „Pokaż, gdzie usunąć stare kopie”.":
+        "No device uses it – a newer version is running. You can remove it in the “Caches & tools” tab (in administrator mode) – the “Show where to remove old copies” button.",
+    "Proponowana przez Windows Update":
+        "Offered by Windows Update",
+    "Nie instaluj — masz już tę albo nowszą wersję (zwykle od producenta). Windows Update proponuje ją, bo nie zna sterownika producenta.":
+        "Don't install it – you already have this or a newer version (usually from the maker). Windows Update offers it because it doesn't know the maker's driver.",
+    "Stara kopia sterownika: {label}":
+        "Old driver copy: {label}",
+    "Zbędna kopia w magazynie sterowników — {size}":
+        "Unneeded copy in the driver store – {size}",
+    "Zbędna — nie nowsza niż zainstalowana ({version})":
+        "Unnecessary – not newer than the installed one ({version})",
 }

@@ -9,7 +9,8 @@ Program jest podzielony na warstwy. Zależności idą tylko **w dół** — inte
 ale skanery i usuwanie nic nie wiedzą o oknie (dzięki temu da się je testować bez interfejsu).
 
 ```
-ui/            okno, zakładki, kontrolki                ← korzysta ze wszystkiego poniżej
+gui/web/       strona: HTML, CSS, JS (bez logiki i tekstów)  ← pokazuje to, co wyśle gui/
+gui/          okno (pywebview), kontrolery zakładek, model listy  ← korzysta ze wszystkiego poniżej
 scanners/      „co zajmuje miejsce” (każde źródło osobno)
 deletion.py    „jak usunąć” (strategie)      history.py  dziennik, Kosz, przywracanie
 safety.py      „czego nie wolno ruszać”       reminder.py  cotygodniowe przypomnienie
@@ -30,14 +31,22 @@ config.py      ścieżki i stałe                           ← nie zależy od n
 | `scanners/catalog.py` | zbiera wszystkie źródła „Cache i narzędzia” |
 | `scanners/games.py` | gry prosto z launcherów (biblioteki i manifesty Steam, Epic, Xbox) i rozpoznawanie gier wśród programów Windows |
 | `scanners/drivers.py` | zainstalowane sterowniki według kategorii, aktualizacje sterowników z Windows Update (tylko wyszukiwanie) i oficjalne źródło dla każdego urządzenia |
+| `scanners/update_advisor.py` | decyzje zakładki „Aktualizacje” bez okna i bez wywołań systemu: do której sekcji (karta graficzna, procesor i chipset, dźwięk i słuchawki, płyta główna i BIOS, sieć, dyski, urządzenia, systemowe) i z jakim stanem (zalecana, sprawdź, ostrożnie, aktualny, automatycznie, zbędne) trafia każdy program i sterownik |
+| `scanners/driver_store.py` | stare wersje sterowników, które Windows trzyma po aktualizacji (np. NVIDIA, ok. 1–3 GB każda): tylko pakiety firm zewnętrznych, nigdy najnowsza wersja, nigdy ta, której używa urządzenie; usuwa oficjalne narzędzie Windows `pnputil /delete-driver` (bez `/force`) |
 | `scanners/gpu_game_caches.py` | cache shaderów (NVIDIA, AMD, Intel, DirectX, Steam), pozostałości instalatorów sterowników, niedokończone pobierania Steam |
 | `scanners/startup.py` | to, co startuje samo: klucze Run i foldery Autostart (przełącznik Menedżera zadań, StartupApproved), zadania Harmonogramu spoza `\Microsoft\` (schtasks) i automatyczne usługi innych firm (Automatyczna ↔ Ręczna przez `sc config`, poprzedni typ uruchamiania zapamiętany w ustawieniach) |
 | `scanners/leftovers.py` | foldery po odinstalowanych programach: folder trafia na listę tylko wtedy, gdy jego nazwa nie pasuje do niczego zainstalowanego, żadna znana ścieżka (programy, usługi, autostart, skróty w menu Start, uruchomione programy, PATH) nie wskazuje do środka i nic się w nim nie zmieniło od 60 dni; paczek sterowników nigdy nie pokazuje |
 | `scanners/winget.py` | aktualizacje programów przez winget (lista oraz aktualizacja tylko tego, co potwierdził użytkownik) |
 | `compression.py` | odwracalna kompresja Windows (compact.exe /EXE) rzadko używanych gier i programów |
 | `restore_point.py` | punkt przywracania systemu przed odinstalowaniem programów, sprzątaniem Windows albo aktualizacją programów |
+| `utils/scan_cache.py` | pamięta wolne pomiary między uruchomieniami (analiza magazynu składników DISM, ok. 30 s) przez dobę; zapominane po sprzątaniu |
 | `utils/vdf.py` | czytnik plików Steama w formacie KeyValues (libraryfolders.vdf, appmanifest_*.acf) |
-| `ui/app.py` | okno główne, zadania w tle, wspólne potwierdzenie usuwania |
+| `gui/app.py` | kontroler: zakładki, zadania w tle, „Skanuj wszystko” (skany działają jednocześnie) – bez kodu okna; z oknem rozmawia przez `Bridge` |
+| `gui/confirm.py` | teksty wspólnego potwierdzenia usuwania i raportu (co trafi dokąd, propozycja punktu przywracania) |
+| `gui/listmodel.py` | `ListModel` – wiersze, grupy, ryzyko, pola wyboru, szukanie, sortowanie (to, co robiła dawna lista Tk) |
+| `gui/tabs/` | kontroler każdej zakładki: kontrolki paska, akcje (`do_<akcja>`), szczegóły; `ScanTab` = skan w tle → pokaż |
+| `gui/window.py` | okno pywebview: `WebBridge` (strona odpytuje o widoki i pytania; z każdej zakładki zostaje tylko najnowszy widok) i `Api` (co strona może wywołać) |
+| `gui/web/` | sama strona: wirtualizowane listy, „płynny” wskaźnik w Podsumowaniu, okna dialogowe, menu; `?mock` pokazuje przykładowe dane w przeglądarce |
 
 ## Zastosowane wzorce i zasady
 
@@ -52,7 +61,12 @@ config.py      ścieżki i stałe                           ← nie zależy od n
 * **Model / model widoku** – skanery zwracają `CleanupItem`, lista w oknie trzyma jego słownikową wersję (`to_row`).
 * **Odwracanie zależności** – `DeletionService` dostaje politykę bezpieczeństwa i dzienniki w konstruktorze,
   więc testy podają własne (pliki tymczasowe zamiast Twojego dziennika).
-* **Pojedyncza odpowiedzialność** – każdy moduł robi jedną rzecz; najdłuższy plik to lista z polami wyboru.
+* **Łańcuch odpowiedzialności** (`scanners/update_advisor.py`) – `DRIVER_RULES` to lista małych reguł; pierwsza,
+  która zna dany sterownik, decyduje o jego stanie. Nowy przypadek = nowa reguła na liście, reszta bez zmian.
+* **Kompozyt** – „Skanuj wszystko” uruchamia skany zakładek obok siebie i pokazuje każdy wynik, gdy tylko jest gotowy.
+* **Szybkość** – kliknięcie kwadracika wysyła do strony tylko zaznaczenie (`checks`), a nie całą listę od nowa; cały
+  widok idzie tylko wtedy, gdy zmieniają się wiersze (`ListModel.shape`). Animacje strony nie restartują się przy odświeżeniu.
+* **Pojedyncza odpowiedzialność** – każdy moduł robi jedną rzecz; strona (`gui/web/app.js`) tylko rysuje to, co przyśle Python, i zgłasza kliknięcia.
 
 ## Bezpieczeństwo (warstwy ochrony)
 
@@ -81,7 +95,7 @@ Teksty w kodzie są po polsku i oznaczone funkcją `_()` – tak jak w standardo
 
 ```python
 from ..i18n import _
-ttk.Button(bar, text=_("Usuń zaznaczone"))
+action("delete", _("Usuń zaznaczone"), primary=True)
 _("Zaznaczono {count} {word}").format(count=n, word=plural(n, "pozycja", "pozycje", "pozycji"))
 ```
 

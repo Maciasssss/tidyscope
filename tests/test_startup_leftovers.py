@@ -9,7 +9,7 @@ from tests.helpers import TempDirTest
 from tidyscope.i18n import _
 from tidyscope.models import Mode, Risk
 from tidyscope.scanners import leftovers, startup, windows_cleanup
-from tidyscope.ui.tabs.startup import risk_of
+from tidyscope.gui.tabs.startup import risk_of
 
 
 class FakeSettings:
@@ -67,7 +67,7 @@ class TasksTest(unittest.TestCase):
         self.assertEqual(labels[id(one)], "Steam")                       # unique names stay as they are
 
     def test_what_it_is(self):
-        from tidyscope.ui.tabs.startup import what_text
+        from tidyscope.gui.tabs.startup import what_text
         script = startup.StartupEntry("\\Winhance\\BloatRemoval", "powershell.exe -File x.ps1", "task",
                                       exe="powershell.exe", extra={"author": "Winhance"})
         self.assertIn("powershell.exe", what_text(script))

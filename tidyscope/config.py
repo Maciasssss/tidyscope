@@ -51,6 +51,7 @@ DELETE_LOG = DATA_DIR / "dziennik_usuniec.txt"
 PIP_RESTORE = DATA_DIR / "odinstalowane_pakiety.txt"
 SETTINGS_FILE = DATA_DIR / "ustawienia.json"
 SUMMARY_CACHE = DATA_DIR / "ostatni_skan.json"
+SCAN_CACHE = DATA_DIR / "pamiec_pomiarow.json"     # slow measurements kept for a while (e.g. DISM)
 INSTANCE_LOCK = "Local\\TidyScope-single-instance"
 REMINDER_TASK = "TidyScope - weekly reminder"
 

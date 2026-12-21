@@ -30,18 +30,19 @@ code-signed); choose *More info → Run anyway*, or build the .exe yourself from
 |---|---|
 | **Summary** | "Scan everything" in one click: how much space you can free, how much of it safely, and in which categories. "Select safe" selects green items only. |
 | **Where's the space** | Folder tree sorted by size — from the drive down. Show in Explorer or delete to the Recycle Bin. |
-| **Caches & tools** | Temporary files, error reports and crash dumps, browser caches (Chrome, Edge) and tool caches: pip, uv, Poetry, Hugging Face, PyTorch, npm, Yarn, Pub (Flutter), Gradle, NuGet, Go, Playwright, Cypress, Conda, Docker. Plus old editor extension versions and data of old IDE versions, Android emulators and system images. **Game and graphics leftovers:** NVIDIA / AMD / Intel / DirectX / Steam shader caches (only files unused for 30+ days, so the games you play keep theirs), unpacked driver installers (`C:\NVIDIA`, `C:\AMD`) and unfinished Steam downloads. In administrator mode: downloaded Windows updates, Delivery Optimization, the hibernation file (turn it off, or just shrink it by half and keep fast startup), compacting WSL/Docker disks (`.vhdx`), the previous Windows installation (`Windows.old`, via Windows' own Disk Cleanup) and old system components (WinSxS, via the official DISM tool). |
+| **Caches & tools** | Temporary files, error reports and crash dumps, browser caches (Chrome, Edge) and tool caches: pip, uv, Poetry, Hugging Face, PyTorch, npm, Yarn, Pub (Flutter), Gradle, NuGet, Go, Playwright, Cypress, Conda, Docker. Plus old editor extension versions and data of old IDE versions, Android emulators and system images. **Game and graphics leftovers:** NVIDIA / AMD / Intel / DirectX / Steam shader caches (only files unused for 30+ days, so the games you play keep theirs), unpacked driver installers (`C:\NVIDIA`, `C:\AMD`) and unfinished Steam downloads. In administrator mode: downloaded Windows updates, Delivery Optimization, the hibernation file (turn it off, or just shrink it by half and keep fast startup), compacting WSL/Docker disks (`.vhdx`), the previous Windows installation (`Windows.old`, via Windows' own Disk Cleanup) and old system components (WinSxS, via the official DISM tool). **Old driver versions** Windows keeps after an update (never the one in use or the newest one), removed with Windows' own `pnputil`. |
 | **Development** | Project folders: `venv`, `node_modules`, Flutter/Dart and Rust build output, Godot and Unity caches. Unused Python packages (checks the imports in your projects and when each package was last loaded), global npm packages, installed runtimes (Python, Node.js incl. nvm, Java, .NET, Rust, Flutter). |
 | **Programs & games** | Installed programs and games in groups: **Games**, **Programs**, **Needed by other programs** (Visual C++, .NET, drivers – collapsed and marked red) and **Leftovers of uninstalled programs** – folders in AppData, ProgramData and Program Files that no installed program, service or shortcut uses and that haven't changed for 60+ days (yellow, or red when they hold programs or game saves; deleted to the Recycle Bin). Games come straight from Steam (every library, exact size and last-played date), Epic Games and Xbox, plus Battle.net, EA, Riot, Ubisoft and GOG games. Last use of other programs comes from Windows launch history. Filters: unused for 3 months / half a year / a year, no trace of a launch. Programs are removed with their own uninstaller; Steam games are handed over to Steam, which asks for confirmation. Instead of uninstalling, you can **compress** games and programs you rarely use: the files stay and keep working but take 10–50% less space (Windows' built-in compression, fully reversible with **Undo compression**). |
 | **Startup** | Everything that starts by itself: programs (with what each one is and when you last ran it yourself), **background tasks** from Task Scheduler (updaters, notifiers – with when they run) and **other companies' services** that start automatically. Turning one off deletes nothing: programs use the same switch as Task Manager, tasks are disabled in Task Scheduler, services switch to “Manual” (they still start when a program needs them, and turning them back on restores the exact original setting). Antivirus, browser updaters (security fixes) and driver helpers (audio, graphics, wheels, pads) are marked red and never selected automatically. |
-| **Updates** | **Programs:** newer versions found by winget (Windows' official package manager) – tick them and click **Update selected programs**. **Drivers**, sorted by device (graphics card, audio, motherboard and chipset, processor, network, Bluetooth, drives, USB): asks Windows Update which newer drivers are waiting and shows the official source for the rest (the NVIDIA / AMD / Intel apps, the motherboard maker's site). TidyScope never installs drivers itself – **Open Windows Update** takes you to Optional updates. The BIOS is shown with a warning to update it only by the maker's instructions. |
+| **Updates** | Programs and drivers in clear sections – programs, graphics card, processor and chipset, audio and headsets, motherboard and BIOS, network, drives, devices, and Windows' own drivers (folded) – and a switch: **Everything / Recommended / No update needed / Unnecessary**. Every item has a coloured state, so you see at once what's worth doing. **Programs:** newer versions found by winget (Windows' official package manager) – tick them and click **Update selected programs**. **Drivers:** asks Windows Update which newer drivers are waiting and shows the official source for the rest (the NVIDIA / AMD / Intel apps, the motherboard maker's site). Windows Update offers that are *older* than what you have (common with NVIDIA) are marked as unnecessary. **Old driver copies** Windows keeps after updates (several GB with NVIDIA) are listed too and can be removed in *Caches & tools*. TidyScope never installs drivers itself – **Open Windows Update** takes you to Optional updates. The BIOS is shown with a warning to update it only by the maker's instructions. |
 | **Duplicates** | Identical files (content comparison) or similar photos. Auto-select: "keep originals", the newest, the oldest, or copies in a chosen folder. Photo preview, replacing copies with hard links (the file stays in both places but takes up space once). |
 | **Largest files** | The largest files on the drive (system folders, programs and development folders are skipped by default). |
 | **History** | A log of every deletion and a "total freed" counter. Restores files from the Recycle Bin exactly where they were and reinstalls uninstalled Python packages. |
 
-Every list has a simple view by default – just what you need to decide: what it is, how much space it takes, when it was last used and what happens if you delete it. Tick **Technical details** (bottom right) to also see paths, commands, versions, publishers and where each "last used" date comes from.
+Every list has a simple view by default – just what you need to decide: what it is, how much space it takes, when it was last used and what happens if you delete it. Turn on **Technical details** (Settings – the sliders icon at the bottom of the left rail) to also see paths, commands, versions, publishers and where each "last used" date comes from.
 
-Also: light and dark theme, search in every list, a "Select" menu by risk or age, and an optional weekly reminder
+Also: a modern dark interface (glass panels, a “liquid” disk gauge on the Summary, smooth motion that respects
+Windows' “reduce animations” setting), search in every list (Ctrl+F), a "Select" menu by risk or age, and an optional weekly reminder
 (a notification only — it never deletes anything by itself).
 
 ## Safety
@@ -60,7 +61,8 @@ Also: light and dark theme, search in every list, a "Select" menu by risk or age
 ## Requirements
 
 * Windows — tested on Windows 11
-* [Python](https://www.python.org/downloads/) — tested on 3.13 (Tkinter is included in the standard installer)
+* [Python](https://www.python.org/downloads/) — tested on 3.13
+* [pywebview](https://pypi.org/project/pywebview/) — the window; it uses Microsoft Edge WebView2, which is built into Windows 11
 * optionally [Pillow](https://pypi.org/project/pillow/) — photo preview and finding similar photos
   (everything else works without it)
 
@@ -71,7 +73,7 @@ Also: light and dark theme, search in every list, a "Select" menu by risk or age
 ```powershell
 git clone https://github.com/Maciasssss/tidyscope.git
 cd tidyscope
-python -m pip install pillow    # optional
+python -m pip install pywebview pillow    # pillow is optional
 ```
 
 Then double-click **`Run TidyScope.bat`** (opens the program without a console window) or in a terminal:
@@ -106,7 +108,7 @@ In its own folder (or in `%LOCALAPPDATA%\TidyScope` if the program folder isn't 
 |---|---|
 | `dziennik_usuniec.txt` | what was deleted, when and how |
 | `odinstalowane_pakiety.txt` | uninstalled Python and npm packages (for reinstalling) |
-| `ustawienia.json` | language, theme, the Protected list, recently chosen folders |
+| `ustawienia.json` | language, options, the Protected list, recently chosen folders |
 | `ostatni_skan.json` | the last scan result for the Summary screen |
 
 These files are in `.gitignore` — they are your data, not part of the code.

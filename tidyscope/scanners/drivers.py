@@ -18,18 +18,6 @@ from ..utils.proc import run_powershell
 
 CAT_GPU, CAT_AUDIO, CAT_BOARD, CAT_CPU, CAT_NET = "gpu", "audio", "board", "cpu", "net"
 CAT_BT, CAT_STORAGE, CAT_USB, CAT_OTHER, CAT_WINDOWS = "bluetooth", "storage", "usb", "other", "windows"
-CATEGORIES = (  # display order
-    (CAT_GPU, _("Karta graficzna")),
-    (CAT_AUDIO, _("Dźwięk")),
-    (CAT_BOARD, _("Płyta główna i chipset")),
-    (CAT_CPU, _("Procesor")),
-    (CAT_NET, _("Sieć (Ethernet, Wi-Fi)")),
-    (CAT_BT, _("Bluetooth")),
-    (CAT_STORAGE, _("Dyski i kontrolery dysków")),
-    (CAT_USB, _("USB i urządzenia (mysz, klawiatura, pady)")),
-    (CAT_OTHER, _("Inne urządzenia")),
-    (CAT_WINDOWS, _("Wbudowane sterowniki Windows (Microsoft)")),
-)
 CLASS_TO_CATEGORY = {
     "DISPLAY": CAT_GPU, "MEDIA": CAT_AUDIO, "SYSTEM": CAT_BOARD, "NET": CAT_NET, "BLUETOOTH": CAT_BT,
     "HDC": CAT_STORAGE, "SCSIADAPTER": CAT_STORAGE, "DISKDRIVE": CAT_STORAGE, "USB": CAT_USB, "HIDCLASS": CAT_USB,

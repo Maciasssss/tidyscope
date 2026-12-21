@@ -13,8 +13,6 @@ TEXTS: dict[str, str] = {
     "Chronione…": "Protected…",
     "Foldery, pliki i pakiety, których program nigdy nie zaznaczy ani nie usunie.":
         "Folders, files and packages the program will never select or delete.",
-    "Systemowy": "System",
-    "Motyw:": "Theme:",
     "Tryb administratora": "Administrator mode",
     "Uruchom jako administrator": "Run as administrator",
     "Uruchamia program ponownie z uprawnieniami administratora — wtedy da się wyczyścić też pliki tymczasowe "
@@ -447,8 +445,6 @@ TEXTS: dict[str, str] = {
     "Usuń do Kosza…": "Delete to Recycle Bin…",
     "Ręcznie da się usuwać tylko rzeczy z Twojego folderu użytkownika. Program zawsze zapyta o potwierdzenie.":
         "Only things from your user folder can be deleted by hand. The program always asks for confirmation.",
-    "Kliknij folder albo plik, żeby zobaczyć, co to jest i czy można go usunąć.":
-        "Click a folder or file to see what it is and whether it can be deleted.",
     "Liczę… cały dysk to zwykle ok. pół minuty.": "Calculating… the whole drive usually takes about half a minute.",
     "Policzono {root}: {size} w {files} plikach.": "Calculated {root}: {size} in {files} files.",
     "   … i jeszcze {count} mniejszych plików": "   … and {count} more smaller files",
@@ -475,10 +471,6 @@ TEXTS: dict[str, str] = {
         "confirmation.",
     "Sprawdzam Twój dysk…": "Checking your drive…",
     "Skanuj wszystko": "Scan everything",
-    "Liczy cache i narzędzia, szuka projektów i sprawdza pakiety Pythona (F5). Duplikaty szuka się osobno w ich "
-    "zakładce, bo to trwa dłużej.":
-        "Measures caches and tools, looks for projects and checks Python packages (F5). Duplicates are searched "
-        "separately in their own tab, because it takes longer.",
     "Zaznacz wszystko, co bezpieczne": "Select everything that's safe",
     "Zaznacza zielone pozycje w zakładce „Cache i narzędzia” i ją otwiera. Przejrzysz listę i sam klikniesz "
     "„Wyczyść zaznaczone”.":
@@ -514,12 +506,8 @@ TEXTS: dict[str, str] = {
     " — z ostatniego skanu ({when})": " — from the last scan ({when})",
     "Zaznacz bezpieczne ({size})": "Select safe ({size})",
     "Zajęte {size}  •  wolne {size2} z {size3}": "Used {size}  •  {size2} free of {size3}",
-    "  •  po sprzątaniu wolne może być nawet {size} (zielony fragment paska)":
-        "  •  after cleanup up to {size} could be free (the green part of the bar)",
 
     # ui/theme.py
-    "Jasny": "Light",
-    "Ciemny": "Dark",
 
     # ui/widgets.py
     " — jest na Twojej liście chronionych": " — it's on your protected list",
@@ -629,8 +617,6 @@ TEXTS: dict[str, str] = {
         "or the motherboard maker's site).",
     "Sterowniki wczytane, ale nie udało się zapytać Windows Update (brak internetu?).":
         "Drivers loaded, but Windows Update couldn't be asked (no internet?).",
-    "Sterowniki: {count} {word}, nowsze wersje w Windows Update: {updates}.":
-        "Drivers: {count} {word}, newer versions in Windows Update: {updates}.",
     "Brak sterownika producenta karty": "The card maker's driver is missing",
     "Karta działa na zastępczym sterowniku Windows — gry i filmy będą działać słabo. Zainstaluj sterownik producenta "
     "karty (przycisk „Strona producenta”).":
@@ -649,9 +635,6 @@ TEXTS: dict[str, str] = {
     "Stary sterownik (z {year}) — sprawdź u producenta": "Old driver (from {year}) — check with the maker",
     "Windows Update nie ma nowszego. Sprawdź stronę {vendor} (przycisk „Strona producenta”).":
         "Windows Update has nothing newer. Check {vendor}'s website (the “Maker's website” button).",
-    "Windows Update nie ma nowszego. Jeśli urządzenie działa dobrze, nie musisz nic robić.":
-        "Windows Update has nothing newer. If the device works fine, you don't need to do anything.",
-    "Windows Update nie ma nowszej wersji": "Windows Update has no newer version",
     "Nic pilnego. Najnowsze wersje sterowników płyty, dźwięku i sieci są na stronie {vendor}.":
         "Nothing urgent. The latest motherboard, audio and network drivers are on {vendor}'s website.",
     "Ten sterownik instaluje program producenta urządzenia (np. aplikacja myszy, słuchawek, kierownicy) — "
@@ -659,7 +642,6 @@ TEXTS: dict[str, str] = {
         "This driver comes with the device maker's app (e.g. for a mouse, headset or wheel) — it updates together "
         "with that app.",
     "Nie sprawdzono (brak połączenia z Windows Update)": "Not checked (no connection to Windows Update)",
-    "Kliknij „Sprawdź sterowniki”, gdy będziesz mieć internet.": "Click “Check drivers” when you're online.",
     "Producent urządzenia": "Device maker",
     "Plik INF": "INF file",
     "Wersja w Windows Update": "Version in Windows Update",
@@ -673,16 +655,10 @@ TEXTS: dict[str, str] = {
     "Data BIOS-u": "BIOS date",
     "Producent płyty": "Motherboard maker",
     "Nie potrzebuje osobnego sterownika": "Doesn't need a separate driver",
-    "Procesor nie ma osobnego sterownika — poprawki dostarczają Windows Update i BIOS płyty głównej.":
-        "The processor has no separate driver — fixes come through Windows Update and the motherboard BIOS.",
-    "Proponowane przez Windows Update": "Offered by Windows Update",
-    "{count} do zainstalowania": "{count} to install",
-    "Do zainstalowania w Windows Update": "To install in Windows Update",
     "Zainstaluj w Ustawienia → Windows Update → Aktualizacje opcjonalne (przycisk „Otwórz Windows Update”).":
         "Install it in Settings → Windows Update → Optional updates (the “Open Windows Update” button).",
     "Klasa": "Class",
     "Rozmiar pobierania": "Download size",
-    "nowsze w Windows Update: {count}": "newer in Windows Update: {count}",
     "Nie znaleziono sterowników.": "No drivers found.",
     "Co zrobić": "What to do",
     "Oficjalne źródło": "Official source",
@@ -713,14 +689,6 @@ TEXTS: dict[str, str] = {
     "Sprawdzam aktualizacje…": "Checking for updates…",
     "Sprawdzam programy (winget) i sterowniki (Windows Update)… (zwykle do minuty)":
         "Checking programs (winget) and drivers (Windows Update)… (usually under a minute)",
-    "Nowsze wersje Twoich programów i sterowników. Programy zaktualizujesz tutaj — zaznacz je i kliknij „Aktualizuj "
-    "zaznaczone programy” (oficjalne narzędzie Windows: winget). Sterowników TidyScope nie instaluje — pyta Windows "
-    "Update o nowsze wersje i podpowiada oficjalne źródło. Instaluj sterowniki tylko z Windows Update albo ze stron "
-    "producentów, nigdy z „uniwersalnych” programów do aktualizacji sterowników.":
-        "Newer versions of your programs and drivers. Update programs right here — tick them and click “Update "
-        "selected programs” (Windows' official tool: winget). TidyScope doesn't install drivers — it asks Windows "
-        "Update for newer versions and points to the official source. Install drivers only from Windows Update or "
-        "the makers' own sites, never from “universal” driver updater programs.",
     "Program / urządzenie": "Program / device",
     "Dostawca / identyfikator": "Provider / ID",
     "Kliknij „Sprawdź aktualizacje”.": "Click “Check for updates”.",
@@ -730,16 +698,12 @@ TEXTS: dict[str, str] = {
     "może pokazać własne okno albo pytanie o uprawnienia.":
         "Downloads and installs newer versions of the selected programs through winget (Windows' official tool). "
         "An installer may show its own window or a permission prompt.",
-    "Programy z nowszą wersją: {count}.": "Programs with a newer version: {count}.",
     "Nie udało się zapytać winget o programy.": "Couldn't ask winget about programs.",
-    "Programy z nowszą wersją (winget)": "Programs with a newer version (winget)",
-    "nie udało się sprawdzić": "couldn't check",
     "winget nie odpowiedział": "winget didn't answer",
     "Jeśli winget prosi o zgodę na warunki źródła, uruchom raz w terminalu: winget upgrade — i zaakceptuj je sam. "
     "Potem kliknij „Sprawdź aktualizacje”.":
         "If winget asks you to agree to its source terms, run it once in a terminal: winget upgrade — and accept them "
         "yourself. Then click “Check for updates”.",
-    "{count} do aktualizacji": "{count} to update",
     "Nowa wersja: {version}": "New version: {version}",
     "Zaznacz i kliknij „Aktualizuj zaznaczone programy” — winget pobierze nową wersję od producenta i zainstaluje ją. "
     "Twoje ustawienia w programie zostają.":
@@ -748,8 +712,6 @@ TEXTS: dict[str, str] = {
     "Zainstalowana wersja": "Installed version",
     "Nowa wersja": "New version",
     "Identyfikator winget": "winget ID",
-    "Zaznacz programy do aktualizacji (kwadracik przy nazwie, w grupie „Programy z nowszą wersją”).":
-        "Tick the programs to update (the box next to the name, in the “Programs with a newer version” group).",
     "\n… i jeszcze {value}": "\n… and {value} more",
     "Zaktualizować {count} {word}?\n\n{names}\n\nwinget pobierze nowe wersje od producentów i je zainstaluje. "
     "Instalatory mogą pokazać własne okno albo pytanie Windows o uprawnienia. Aktualizując, akceptujesz warunki "
@@ -930,4 +892,76 @@ TEXTS: dict[str, str] = {
         "Turning startup on…",
     "Wyłączam autostart…":
         "Turning startup off…",
+    "Przerywam…":
+        "Stopping…",
+    "Ustawienia":
+        "Settings",
+    "Język":
+        "Language",
+    "Szczegóły":
+        "Details",
+    "Zamknij":
+        "Close",
+    "Tak":
+        "Yes",
+    "Nie":
+        "No",
+    "OK":
+        "OK",
+    "Lista jest pusta.":
+        "The list is empty.",
+    "do odzyskania":
+        "to recover",
+    "bezpiecznie od ręki":
+        "safe right now",
+    "zajęte":
+        "used",
+    "wolne":
+        "free",
+    "Pozostałości":
+        "Leftovers",
+    "po sprzątaniu wolne może być nawet {size}":
+        "after cleaning up, free space could be as much as {size}",
+    "startuje samo — {count} można wyłączyć bez usuwania":
+        "start on their own — {count} can be turned off without deleting anything",
+    "folderów po odinstalowanych programach · {size}":
+        "folders left by uninstalled programs · {size}",
+    "Do wyświetlenia okna TidyScope potrzebny jest składnik Microsoft Edge WebView2 Runtime (w Windows 11 jest wbudowany). Nie znalazłem go na tym komputerze.\n\nOtworzyć stronę Microsoft, z której go pobierzesz?":
+        "To show its window, TidyScope needs Microsoft Edge WebView2 Runtime (built into Windows 11). It was not found on this computer.\n\nOpen the Microsoft page where you can download it?",
+    'TidyScope potrzebuje pakietu pywebview, żeby pokazać okno. Zainstaluj go raz poleceniem:\n\npy -m pip install pywebview pillow\n\n(albo użyj gotowego TidyScope.exe).':
+        'TidyScope needs the pywebview package to show its window. Install it once with:\n\npy -m pip install pywebview pillow\n\n(or use the ready-made TidyScope.exe).',
+    "Skanuję wszystko naraz…":
+        "Scanning everything at once…",
+    "Jednocześnie liczy cache i narzędzia, szuka projektów, sprawdza programy i autostart (F5). Duplikaty szuka się osobno w ich zakładce, bo to trwa dłużej.":
+        "Measures caches and tools, finds projects, and checks programs and startup – all at the same time (F5). Duplicates are searched for separately in their tab, because that takes longer.",
+    "zalecanych aktualizacji programów i sterowników":
+        "recommended program and driver updates",
+    "zbędne kopie sterowników: {size}":
+        "unneeded driver copies: {size}",
+    "Stara wersja sterownika":
+        "Old driver version",
+    "Programy i sterowniki posegregowane według sprzętu: karta graficzna, procesor, dźwięk i słuchawki, system… Każda pozycja ma stan — zalecana aktualizacja, nic nie trzeba robić albo zbędne. Programy zaktualizujesz tutaj (winget). Sterowników TidyScope nie instaluje — pyta Windows Update i podpowiada oficjalne źródło. Nigdy nie używaj „uniwersalnych” programów do aktualizacji sterowników.":
+        "Programs and drivers sorted by hardware: graphics card, processor, audio and headsets, system… Each item has a state – a recommended update, nothing to do, or unnecessary. Programs can be updated right here (winget). TidyScope doesn't install drivers – it asks Windows Update and points to the official source. Never use “universal” driver updater programs.",
+    "Nic tu nie ma w tym widoku.":
+        "Nothing here in this view.",
+    "Zaznacz programy do aktualizacji (kwadracik przy nazwie, w sekcji „Programy”).":
+        "Tick the programs to update (the box next to the name, in the “Programs” section).",
+    "Data":
+        "Date",
+    "Pokaż, gdzie usunąć stare kopie":
+        "Show where to remove old copies",
+    "Zalecane: {count}.":
+        "Recommended: {count}.",
+    "Przechodzi do „Cache i narzędzia”, gdzie stare kopie sterowników usuniesz oficjalnym narzędziem Windows (w trybie administratora).":
+        "Goes to “Caches & tools”, where you can remove old driver copies with Windows' official tool (in administrator mode).",
+    "Stare kopie sterowników: {count} ({size}).":
+        "Old driver copies: {count} ({size}).",
+    "zalecane: {count}":
+        "recommended: {count}",
+    "Animacje":
+        "Animations",
+    "Jak w Windows":
+        "Like Windows",
+    "„Włączone” — płynne animacje nawet wtedy, gdy w Windows efekty animacji są wyłączone. „Jak w Windows” — według ustawienia Windows (Ustawienia → Ułatwienia dostępu → Efekty wizualne).":
+        "“On” – smooth animations even when Windows' animation effects are off. “Like Windows” – follows the Windows setting (Settings → Accessibility → Visual effects).",
 }

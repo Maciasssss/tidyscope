@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import os
-from tkinter import messagebox, ttk
 
-from ...config import APP_NAME, LOCAL, PROGRAMDATA, ROAMING
+from ...config import LOCAL, PROGRAMDATA, ROAMING
 from ...i18n import _, plural
 from ...models import Risk
 from ...scanners import startup
 from ...scanners.programs import exe_usage, prefetch_times, userassist_times
-from ...ui.tabs.base import ScanTab
-from ...ui.widgets import TECH, CheckList
+from ..listmodel import TECH, ListModel
+from .base import ScanTab, action, control
 from ...utils.format import fmt_age
-from ...utils.winapi import is_admin
 
 SOURCES = {
     "run_user": _("rejestr, Twoje konto (Run)"),
@@ -122,26 +120,35 @@ def advice(e: startup.StartupEntry) -> str:
 
 
 class StartupTab(ScanTab):
+    key, icon = "startup", "startup"
+    title = _("Autostart")
+    intro = _("Programy, zadania w tle i usługi, które uruchamiają się same — każde wydłuża start "
+              "komputera i zajmuje pamięć, nawet gdy z niego nie korzystasz. Wyłączenie niczego nie usuwa: "
+              "program dalej działa, gdy go otworzysz, tylko nie startuje sam. Włączysz go z powrotem tutaj. "
+              "Czerwone (ochrona antywirusowa, aktualizacje przeglądarek, programy sterowników) zostaw "
+              "włączone.")
     task_title = _("Czytam autostart…")
     waiting_text = _("Czytam programy uruchamiane razem z Windows…")
+    primary_action = "disable"
 
-    def __init__(self, nb, app):
-        super().__init__(nb, app,
-                         _("Programy, zadania w tle i usługi, które uruchamiają się same — każde wydłuża start "
-                           "komputera i zajmuje pamięć, nawet gdy z niego nie korzystasz. Wyłączenie niczego nie usuwa: "
-                           "program dalej działa, gdy go otworzysz, tylko nie startuje sam. Włączysz go z powrotem tutaj. "
-                           "Czerwone (ochrona antywirusowa, aktualizacje przeglądarek, programy sterowników) zostaw "
-                           "włączone."))
-        self.list = CheckList(self, app, [
+    def __init__(self, app):
+        super().__init__(app)
+        self.list = ListModel([
             (_("Program"), 330, "w"), (_("Stan"), 280, "w"), (_("Ostatnio uruchamiany"), 210, "w"),
             (_("Polecenie"), 420, "w"), (_("Skąd startuje"), 240, "w")],
-            tech_columns=(3, 4), details=self.details, empty=_("Kliknij „Wczytaj autostart”."))
-        ttk.Button(self.list.extra, text=_("Wczytaj autostart"), command=self.refresh).pack(side="right")
-        self.list.pack(fill="both", expand=True)
-        self.primary(self.list, _("Wyłącz zaznaczone"), lambda: self.switch(False))
-        ttk.Button(self.list.actions, text=_("Włącz zaznaczone"), command=lambda: self.switch(True)).pack(
-            side="right", padx=self.app.px(8))
+            tech_columns=(3, 4), empty=_("Kliknij „Wczytaj autostart”."))
         self.entries: list[startup.StartupEntry] = []
+        self.usage: dict = {}
+
+    def controls(self):
+        return [control("button", "refresh", text=_("Wczytaj autostart"))]
+
+    def actions(self):
+        return [action("enable", _("Włącz zaznaczone")), action("disable", _("Wyłącz zaznaczone"), primary=True)]
+
+    def on_show(self):
+        if not self.scanned and not self.app.busy:
+            self.refresh()  # first visit: check right away (reading only, nothing is changed)
 
     def scan(self, _params, cancel, progress):
         entries = startup.scan_startup(cancel, progress)
@@ -160,7 +167,7 @@ class StartupTab(ScanTab):
 
     def render(self):
         self.list.clear()
-        admin = is_admin()
+        admin = self.app.admin
         labels = startup.distinct_labels(self.entries)
         for title, belongs in GROUPS:
             entries = sorted((e for e in self.entries if belongs(e)), key=lambda e: labels[id(e)].lower())
@@ -190,8 +197,8 @@ class StartupTab(ScanTab):
             return f"{SOURCES['service']}: {e.name}"
         return SOURCES.get(e.source, e.source)
 
-    def details(self, d, iid):
-        if "group" in self.list.tree.item(iid, "tags"):
+    def details_lines(self, d, iid):
+        if self.list.is_group(iid):
             return [("title", d.get("title", ""))]
         e: startup.StartupEntry = d["entry"]
         lines = [("title", d.get("title") or e.label), (_("Stan"), d.get("status", "")), (_("Co to jest"), what_text(e))]
@@ -203,15 +210,22 @@ class StartupTab(ScanTab):
             lines.append((_("Plik programu"), e.exe, TECH))
         return lines
 
+    def do_enable(self):
+        self.switch(True)
+
+    def do_disable(self):
+        self.switch(False)
+
     def switch(self, enable: bool):
-        if self.app.busy:  # check first, before asking for consent
-            messagebox.showinfo(APP_NAME, _("Poczekaj, aż skończy się bieżące zadanie (albo kliknij „Przerwij”)."))
+        app = self.app
+        if app.busy:  # check first, before asking for consent
+            app.bridge.inform(_("Poczekaj, aż skończy się bieżące zadanie (albo kliknij „Przerwij”)."))
             return
         rows = [r for r in self.list.checked_rows() if r.get("entry")]
         rows = [r for r in rows if r["entry"].enabled != enable]
         if not rows:
-            messagebox.showinfo(APP_NAME, _("Zaznacz programy, które mają być włączone.") if enable else
-                                _("Zaznacz programy, które mają przestać startować razem z Windows."))
+            app.bridge.inform(_("Zaznacz programy, które mają być włączone.") if enable else
+                              _("Zaznacz programy, które mają przestać startować razem z Windows."))
             return
         names = "\n".join(f"• {r['title']}" for r in rows[:12])
         question = (_("Włączyć autostart {count} {word}?\n\n{names}") if enable else
@@ -224,9 +238,9 @@ class StartupTab(ScanTab):
         if not enable and careful:
             question += _("\n\nUWAGA: {count} z nich to ochrona komputera, aktualizator przeglądarki albo program "
                           "sterownika — zwykle lepiej zostawić je włączone.").format(count=len(careful))
-        if not messagebox.askyesno(APP_NAME, question, icon="question"):
+        if not app.bridge.ask(question):
             return
-        cancel = self.app.cancel_event
+        cancel = app.cancel_event
 
         def work():
             """In the background – schtasks and sc take a moment each, the window must not freeze."""
@@ -234,7 +248,7 @@ class StartupTab(ScanTab):
             for r in rows:
                 if cancel.is_set():
                     break
-                self.app.progress((_("Włączam: {name}…") if enable else _("Wyłączam: {name}…")).format(name=r["title"]))
+                app.progress((_("Włączam: {name}…") if enable else _("Wyłączam: {name}…")).format(name=r["title"]))
                 try:
                     startup.set_enabled(r["entry"], enable)
                     done += 1
@@ -252,7 +266,7 @@ class StartupTab(ScanTab):
                 text += _("\n\nPrzerwano — pozostałych pozycji nie zmieniono: {count}.").format(count=untouched)
             if failed:
                 text += _("\n\nNie udało się:\n") + "\n".join(failed[:5])
-            self.app.set_status(text.split("\n")[0])
-            messagebox.showinfo(APP_NAME, text)
+            app.set_status(text.split("\n")[0])
+            app.bridge.inform(text, "done")
 
-        self.app.run_task(_("Włączam autostart…") if enable else _("Wyłączam autostart…"), work, finished)
+        app.run_task(_("Włączam autostart…") if enable else _("Wyłączam autostart…"), work, finished)

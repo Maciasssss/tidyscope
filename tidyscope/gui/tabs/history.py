@@ -4,46 +4,54 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-import tkinter as tk
-from tkinter import messagebox, ttk
 
-from ...config import APP_NAME, DELETE_LOG, NO_WINDOW
+from ...config import DELETE_LOG, NO_WINDOW
 from ...history import DELETION_LOG, log_restored, read_history, recycle_bin_index, restore_from_bin
-from ...ui.tabs.base import Tab
-from ...ui.widgets import CheckList
-from ...utils.format import human, plural, shorten
+from ...i18n import _, plural
+from ...utils.format import human, shorten
 from ...utils.proc import run_python
-from ...i18n import _
+from ..listmodel import ListModel
+from .base import Tab, action, control
 
 
 class HistoryTab(Tab):
+    key, icon = "history", "history"
+    title = _("Historia")
+    intro = _("Wszystko, co usunął TidyScope. To, co trafiło do Kosza, przywrócisz na swoje miejsce, a "
+              "odinstalowane pakiety Pythona zainstalujesz ponownie — zaznacz i kliknij „Przywróć "
+              "zaznaczone”. Cache i pliki tymczasowe usunięte na stałe odtworzą się same, gdy będą potrzebne.")
+    primary_action = "restore"
     HOW = {"KOSZ": _("do Kosza"), "TRWALE": _("na stałe"), "POLECENIE": _("polecenie"), "PRZYWRÓCONO": _("przywrócono"),
            "DOWIĄZANIE": _("dowiązanie"), "ODINSTALOWANO": _("deinstalator")}
 
-    def __init__(self, nb, app):
-        super().__init__(nb, app,
-                         _("Wszystko, co usunął TidyScope. To, co trafiło do Kosza, przywrócisz na swoje miejsce, a "
-                         "odinstalowane pakiety Pythona zainstalujesz ponownie — zaznacz i kliknij „Przywróć "
-                         "zaznaczone”. Cache i pliki tymczasowe usunięte na stałe odtworzą się same, gdy będą potrzebne."))
-        self.list = CheckList(self, app, [(_("Co"), 330, "w"), (_("Jak"), 105, "w"), (_("Rozmiar"), 90, "e"), (_("Stan"), 320, "w"),
-                                          (_("Gdzie"), 430, "w")], tech_columns=(4,), risk=False, details=self.details,
+    def __init__(self, app):
+        super().__init__(app)
+        self.list = ListModel([(_("Co"), 330, "w"), (_("Jak"), 105, "w"), (_("Rozmiar"), 90, "e"), (_("Stan"), 320, "w"),
+                               (_("Gdzie"), 430, "w")], tech_columns=(4,), risk=False,
                               empty=_("Historia jest pusta — TidyScope jeszcze niczego nie usunął."))
-        ttk.Button(self.list.extra, text=_("Odśwież"), command=self.refresh).pack(side="right")
-        ttk.Button(self.list.extra, text=_("Otwórz plik dziennika"), command=self.open_log).pack(side="right",
-                                                                                         padx=app.px(6))
-        self.totals_var = tk.StringVar()  # the “total freed” counter
-        ttk.Label(self.list.extra, textvariable=self.totals_var, font=app.bold).pack(side="right", padx=app.px(12))
-        self.list.pack(fill="both", expand=True)
-        self.primary(self.list, _("Przywróć zaznaczone"), self.restore)
+        self.totals = ""
 
-    def open_log(self):
+    def controls(self):
+        return [control("note", "totals", text=self.totals),
+                control("button", "open_log", text=_("Otwórz plik dziennika")),
+                control("button", "refresh", text=_("Odśwież"))]
+
+    def actions(self):
+        return [action("restore", _("Przywróć zaznaczone"), primary=True)]
+
+    def on_show(self):
+        self.refresh()
+
+    def do_refresh(self):
+        self.refresh()
+
+    def do_open_log(self):
         if DELETE_LOG.exists():
             os.startfile(str(DELETE_LOG))
         else:
-            messagebox.showinfo(APP_NAME, _("Dziennik jeszcze nie istnieje."))
+            self.app.bridge.inform(_("Dziennik jeszcze nie istnieje."))
 
-    @staticmethod
-    def details(d, _iid):
+    def details_lines(self, d, iid):
         if d.get("kind") is None:
             return [("title", d.get("title", "")), (_("Wskazówka"), _("Rozwiń grupę, żeby zobaczyć, co wtedy usunięto."))]
         lines = [("title", d["title"]), (_("Kiedy"), d["when"]), (_("Jak"), d["how_txt"]), (_("Stan"), d["state"])]
@@ -67,19 +75,22 @@ class HistoryTab(Tab):
             n = len(items)
             g = self.list.add(when, (f"{n} {plural(n, 'pozycja', 'pozycje', 'pozycji')}", human(size) if size else "",
                                      "", ""),
-                              {"paths": [], "size": 0, "title": _("Sprzątanie {when}").format(when=when)}, checkable=False,
-                              tags=("group",), keys=(when, "", size, "", ""), open=n_group < 3)
+                              {"paths": [], "size": 0, "title": _("Sprzątanie {when}").format(when=when)},
+                              checkable=False, tags=("group",), keys=(when, "", size, "", ""), open=n_group < 3)
             for kind, x in items:
                 row = self._file_row(x, index) if kind == "file" else self._pip_row(x)
                 restorable += row[2]
                 self.list.add(row[0], row[1], row[3], parent=g, checkable=row[2])
+        self.scanned = True
         self.list.set_empty(_("Historia jest pusta — TidyScope jeszcze niczego nie usunął."))
         t = DELETION_LOG.totals()
         parts = [_("Łącznie odzyskano: {size}").format(size=human(t['permanent'] + t['links']))]
         if t["bin"]:
             parts.append(_("przeniesiono do Kosza łącznie {size}").format(size=human(t['bin'])))
-        self.totals_var.set(" • ".join(parts))
-        self.app.set_status(_("Historia: {restorable} {word} można przywrócić.").format(restorable=restorable, word=plural(restorable, 'rzecz', 'rzeczy', 'rzeczy')))
+        self.totals = " • ".join(parts)
+        self.touch()
+        self.app.set_status(_("Historia: {restorable} {word} można przywrócić.").format(
+            restorable=restorable, word=plural(restorable, 'rzecz', 'rzeczy', 'rzeczy')))
 
     def _file_row(self, e, index):
         path, how, status = e["path"], e["how"], e["status"]
@@ -87,7 +98,8 @@ class HistoryTab(Tab):
         real = path[len("zawartość: "):] if contents else path
         can, hint = False, ""
         if how == "POLECENIE":
-            label, where, state = shorten(os.path.basename(real.split(" ")[0]) + " " + " ".join(real.split(" ")[1:]), 60), "", _("Wykonane polecenie")
+            label, where, state = shorten(os.path.basename(real.split(" ")[0]) + " " + " ".join(real.split(" ")[1:]),
+                                          60), "", _("Wykonane polecenie")
         elif how == "ODINSTALOWANO":
             label, where, state = real, "", _("Odinstalowany programem producenta")
             hint = _("Żeby go przywrócić, zainstaluj go ponownie ze strony producenta.")
@@ -128,15 +140,15 @@ class HistoryTab(Tab):
                 "how_txt": _("odinstalowany przez ") + ("npm" if npm else "pip"), "state": state, "python": p["python"],
                 "spec": spec,
                 "hint": _("Zaznacz i kliknij „Przywróć zaznaczone” — zainstaluję tę samą wersję (potrzebny internet).")
-                        if exists else ""}
+                if exists else ""}
         where = "npm install -g" if npm else p["python"]
         return (f"{p['name']} {p['version']}", (_("pakiet npm") if npm else _("pakiet Pythona"), "", state, where),
                 exists, data)
 
-    def restore(self):
+    def do_restore(self):
         rows = self.list.checked_rows()
         if not rows:
-            messagebox.showinfo(APP_NAME, _("Zaznacz rzeczy do przywrócenia (kliknij w kwadracik przy pozycji)."))
+            self.app.bridge.inform(_("Zaznacz rzeczy do przywrócenia (kliknij w kwadracik przy pozycji)."))
             return
         files = [r for r in rows if r["kind"] == "file"]
         pkgs = [r for r in rows if r["kind"] == "pip"]
@@ -149,15 +161,16 @@ class HistoryTab(Tab):
         if pkgs:
             parts.append(_("Zainstalować ponownie {count} {word} Pythona? (potrzebny internet)").format(
                 count=len(pkgs), word=plural(len(pkgs), "pakiet", "pakiety", "pakietów")))
-        if not messagebox.askyesno(APP_NAME, "\n\n".join(parts)):
+        if not self.app.bridge.ask("\n\n".join(parts)):
             return
+        app = self.app
 
         def work():
             index = recycle_bin_index()
             ok, problems = [], []
             for r in files:
                 path = r["paths"][0]
-                self.app.progress(_("Przywracam: {path}").format(path=path))
+                app.progress(_("Przywracam: {path}").format(path=path))
                 err = restore_from_bin(path, index)
                 if err:
                     problems.append(f"{os.path.basename(path)}: {err}")
@@ -169,7 +182,7 @@ class HistoryTab(Tab):
                 by_python.setdefault(r["python"], []).append(r["spec"])
             installed, pip_errors = 0, []
             for py, specs in by_python.items():
-                self.app.progress(_("Instaluję ponownie {count} pakietów ({py})…").format(count=len(specs), py=py))
+                app.progress(_("Instaluję ponownie {count} pakietów ({py})…").format(count=len(specs), py=py))
                 if py == "npm":
                     res = subprocess.run([shutil.which("npm") or "npm", "install", "-g", *specs], capture_output=True,
                                          text=True, encoding="utf-8", errors="replace", timeout=3600,
@@ -186,15 +199,17 @@ class HistoryTab(Tab):
             ok, problems, installed, pip_errors = res
             text = []
             if ok:
-                text.append(_("Przywrócono z Kosza: {count} {word}.").format(count=len(ok), word=plural(len(ok), 'element', 'elementy', 'elementów')))
+                text.append(_("Przywrócono z Kosza: {count} {word}.").format(
+                    count=len(ok), word=plural(len(ok), 'element', 'elementy', 'elementów')))
             if installed:
-                text.append(_("Zainstalowano ponownie: {installed} {word}.").format(installed=installed, word=plural(installed, 'pakiet', 'pakiety', 'pakietów')))
+                text.append(_("Zainstalowano ponownie: {installed} {word}.").format(
+                    installed=installed, word=plural(installed, 'pakiet', 'pakiety', 'pakietów')))
             if problems:
                 text.append(_("Nie udało się:\n") + "\n".join(problems[:6]))
             if pip_errors:
                 text.append(_("pip zgłosił błąd:\n") + "\n".join(pip_errors[:2]))
-            messagebox.showinfo(APP_NAME, "\n\n".join(text) or _("Nic nie zostało zrobione."))
-            self.app.refresh_disk_info()
+            app.bridge.inform("\n\n".join(text) or _("Nic nie zostało zrobione."), "done")
+            app.refresh_disk_info()
             self.refresh()
 
-        self.app.run_task(_("Przywracam…"), work, done, critical=True)
+        app.run_task(_("Przywracam…"), work, done, critical=True)
