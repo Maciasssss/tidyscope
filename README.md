@@ -18,6 +18,8 @@ switch it at any time in the top bar.
 
 ![Caches & tools: every item says what it is, what happens if you delete it and how to restore it](docs/caches_en.png)
 
+![Updates: programs and drivers sorted by hardware, each with a state – recommended, no update needed or unnecessary](docs/updates_en.png)
+
 ## Download
 
 Get **`TidyScope.exe`** from the [latest release](https://github.com/Maciasssss/tidyscope/releases/latest) — a single
@@ -28,7 +30,7 @@ code-signed); choose *More info → Run anyway*, or build the .exe yourself from
 
 | Tab | What it does |
 |---|---|
-| **Summary** | "Scan everything" in one click: how much space you can free, how much of it safely, and in which categories. "Select safe" selects green items only. |
+| **Summary** | "Scan everything" in one click: how much space you can free, how much of it safely, and in which categories. "Select safe caches" ticks only the green items in *Caches & tools* – you still review them and click *Clean selected* yourself. |
 | **Where's the space** | Folder tree sorted by size — from the drive down. Show in Explorer or delete to the Recycle Bin. |
 | **Caches & tools** | Temporary files, error reports and crash dumps, browser caches (Chrome, Edge) and tool caches: pip, uv, Poetry, Hugging Face, PyTorch, npm, Yarn, Pub (Flutter), Gradle, NuGet, Go, Playwright, Cypress, Conda, Docker. Plus old editor extension versions and data of old IDE versions, Android emulators and system images. **Game and graphics leftovers:** NVIDIA / AMD / Intel / DirectX / Steam shader caches (only files unused for 30+ days, so the games you play keep theirs), unpacked driver installers (`C:\NVIDIA`, `C:\AMD`) and unfinished Steam downloads. In administrator mode: downloaded Windows updates, Delivery Optimization, the hibernation file (turn it off, or just shrink it by half and keep fast startup), compacting WSL/Docker disks (`.vhdx`), the previous Windows installation (`Windows.old`, via Windows' own Disk Cleanup) and old system components (WinSxS, via the official DISM tool). **Old driver versions** Windows keeps after an update (never the one in use or the newest one), removed with Windows' own `pnputil`. |
 | **Development** | Project folders: `venv`, `node_modules`, Flutter/Dart and Rust build output, Godot and Unity caches. Unused Python packages (checks the imports in your projects and when each package was last loaded), global npm packages, installed runtimes (Python, Node.js incl. nvm, Java, .NET, Rust, Flutter). |

@@ -18,6 +18,8 @@ w każdej chwili w górnym pasku okna.
 
 ![Cache i narzędzia: przy każdej pozycji co to jest, co się stanie po usunięciu i jak to przywrócić](docs/caches_pl.png)
 
+![Aktualizacje: programy i sterowniki posegregowane według sprzętu, każdy ze stanem — zalecana, nie wymaga aktualizacji albo zbędne](docs/updates_pl.png)
+
 ## Pobierz
 
 Pobierz **`TidyScope.exe`** z [najnowszego wydania](https://github.com/Maciasssss/tidyscope/releases/latest) — jeden
@@ -28,7 +30,7 @@ cyfrowo); wybierz *Więcej informacji → Uruchom mimo to* albo zbuduj .exe samo
 
 | Zakładka | Co robi |
 |---|---|
-| **Podsumowanie** | „Skanuj wszystko” jednym kliknięciem: ile miejsca możesz odzyskać, ile z tego bezpiecznie, w których kategoriach. „Zaznacz bezpieczne” zaznacza tylko zielone pozycje. |
+| **Podsumowanie** | „Skanuj wszystko” jednym kliknięciem: ile miejsca możesz odzyskać, ile z tego bezpiecznie, w których kategoriach. „Zaznacz bezpieczny cache” zaznacza tylko zielone pozycje w „Cache i narzędzia” — przeglądasz je i sam klikasz „Wyczyść zaznaczone”. |
 | **Gdzie jest miejsce** | Drzewo folderów posortowane według rozmiaru — od dysku w dół. Pokaż w Eksploratorze albo usuń do Kosza. |
 | **Cache i narzędzia** | Pliki tymczasowe, raporty błędów i zrzuty awarii, cache przeglądarek (Chrome, Edge) i narzędzi: pip, uv, Poetry, Hugging Face, PyTorch, npm, Yarn, Pub (Flutter), Gradle, NuGet, Go, Playwright, Cypress, Conda, Docker. Do tego stare wersje rozszerzeń edytorów i dane starych wersji IDE, emulatory i obrazy systemu Androida. **Pozostałości po grach i grafice:** cache shaderów NVIDIA / AMD / Intel / DirectX / Steam (tylko pliki nieużywane od ponad 30 dni, więc gry, w które grasz, zachowują swój), rozpakowane instalatory sterowników (`C:\NVIDIA`, `C:\AMD`) i niedokończone pobierania Steam. W trybie administratora: pobrane aktualizacje Windows, Delivery Optimization, plik hibernacji (wyłączenie albo samo zmniejszenie o połowę z zachowaniem szybkiego uruchamiania), zmniejszanie dysków WSL/Docker (`.vhdx`), poprzednia instalacja Windows (`Windows.old`, przez wbudowane Oczyszczanie dysku) i stare składniki systemu (WinSxS, przez oficjalne narzędzie DISM). **Stare wersje sterowników**, które Windows trzyma po aktualizacji (nigdy używana ani najnowsza), usuwane wbudowanym narzędziem Windows `pnputil`. |
 | **Programowanie** | Foldery w projektach: `venv`, `node_modules`, pliki budowania Flutter/Dart i Rust, cache Godot i Unity. Nieużywane pakiety Pythona (sprawdza importy w Twoich projektach i datę ostatniego użycia), globalne pakiety npm, zainstalowane środowiska (Python, Node.js z nvm, Java, .NET, Rust, Flutter). |

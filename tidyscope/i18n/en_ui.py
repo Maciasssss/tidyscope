@@ -471,7 +471,7 @@ TEXTS: dict[str, str] = {
         "confirmation.",
     "Sprawdzam Twój dysk…": "Checking your drive…",
     "Skanuj wszystko": "Scan everything",
-    "Zaznacz wszystko, co bezpieczne": "Select everything that's safe",
+    "Zaznacz bezpieczny cache": "Select safe caches",
     "Zaznacza zielone pozycje w zakładce „Cache i narzędzia” i ją otwiera. Przejrzysz listę i sam klikniesz "
     "„Wyczyść zaznaczone”.":
         "Selects the green items in the “Caches & tools” tab and opens it. You review the list and click “Clean "
@@ -504,7 +504,7 @@ TEXTS: dict[str, str] = {
     " — szukasz ich w zakładce Duplikaty": " — search for them in the Duplicates tab",
     " — jeszcze nie sprawdzone": " — not checked yet",
     " — z ostatniego skanu ({when})": " — from the last scan ({when})",
-    "Zaznacz bezpieczne ({size})": "Select safe ({size})",
+    "Zaznacz bezpieczny cache ({size})": "Select safe caches ({size})",
     "Zajęte {size}  •  wolne {size2} z {size3}": "Used {size}  •  {size2} free of {size3}",
 
     # ui/theme.py

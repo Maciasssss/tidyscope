@@ -196,8 +196,8 @@ class SummaryTab(Tab):
                     if recover else ""}
         return {"big": big, "prefix": prefix, "total": total, "totalText": human(total), "safe": safe,
                 "safeText": human(safe), "sub": sub, "cards": cards, "disk": disk,
-                "quick": _("Zaznacz bezpieczne ({size})").format(size=human(quick)) if quick
-                else _("Zaznacz wszystko, co bezpieczne"),
+                "quick": _("Zaznacz bezpieczny cache ({size})").format(size=human(quick)) if quick
+                else _("Zaznacz bezpieczny cache"),
                 "remind": self.remind, "busy": app.busy, "tiles": self._tiles()}
 
     def _tiles(self) -> list:

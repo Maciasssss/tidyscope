@@ -1262,7 +1262,7 @@ function mockData() {
     tabs: {
       summary: view("summary", "summary", { intro: "Ile miejsca możesz odzyskać i gdzie. Zielone = bezpieczne (programy odtworzą to same), żółte = przeczytaj opis i zdecyduj, czerwone = ostrożnie.",
         extra: { big: "Możesz odzyskać do 103,5 GB", prefix: "Możesz odzyskać do", total: 103.5 * GB, totalText: "103,5 GB", safe: 47.9 * GB, safeText: "47,9 GB",
-          sub: "Bezpiecznie, od ręki: 47,9 GB (zielone).   Sprawdzone kategorie: 4 z 5.", busy: false, remind: false, quick: "Zaznacz bezpieczne (47,9 GB)",
+          sub: "Bezpiecznie, od ręki: 47,9 GB (zielone).   Sprawdzone kategorie: 4 z 5.", busy: false, remind: false, quick: "Zaznacz bezpieczny cache (47,9 GB)",
           disk: { used: 742 * GB, free: 189 * GB, total: 931 * GB, recover: 103.5 * GB, text: "Zajęte 742 GB  •  wolne 189 GB z 931 GB", after: "po sprzątaniu wolne może być nawet 292 GB" },
           cards: [{ key: "cache", title: "Cache i pliki tymczasowe", note: "pliki tymczasowe, cache pip, npm, Gradle i przeglądarek", parts: { safe: 30 * GB, check: 2.8 * GB, careful: 0 }, size: "32,8 GB", bytes: 32.8 * GB },
             { key: "tools", title: "Narzędzia programistyczne", note: "emulatory i obrazy Androida, stare wersje IDE i rozszerzeń, Docker", parts: { safe: 12 * GB, check: 34 * GB, careful: 0 }, size: "46,0 GB", bytes: 46 * GB },
