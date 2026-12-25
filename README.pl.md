@@ -18,7 +18,11 @@ w każdej chwili w górnym pasku okna.
 
 ![Cache i narzędzia: przy każdej pozycji co to jest, co się stanie po usunięciu i jak to przywrócić](docs/caches_pl.png)
 
+![Gdzie jest miejsce: foldery jako prostokąty — im większy, tym więcej zajmuje (dane przykładowe)](docs/map_pl.png)
+
 ![Aktualizacje: programy i sterowniki posegregowane według sprzętu, każdy ze stanem — zalecana, nie wymaga aktualizacji albo zbędne](docs/updates_pl.png)
+
+![Puste foldery i skróty: foldery bez ani jednego pliku i skróty, które donikąd nie prowadzą (dane przykładowe)](docs/clutter_pl.png)
 
 ## Pobierz
 

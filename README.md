@@ -18,7 +18,11 @@ switch it at any time in the top bar.
 
 ![Caches & tools: every item says what it is, what happens if you delete it and how to restore it](docs/caches_en.png)
 
+![Where's the space: folders drawn as rectangles – the bigger, the more they take (example data)](docs/map_en.png)
+
 ![Updates: programs and drivers sorted by hardware, each with a state – recommended, no update needed or unnecessary](docs/updates_en.png)
+
+![Empty folders and shortcuts: folders without a single file and shortcuts that lead nowhere (example data)](docs/clutter_en.png)
 
 ## Download
 
