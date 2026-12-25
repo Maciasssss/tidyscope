@@ -1,4 +1,4 @@
-r"""Reads the list of all files straight from an NTFS drive (its “Master File Table”) – the way WizTree does it.
+r"""Reads the list of all files straight from an NTFS drive (its “Master File Table”).
 
 Asking Windows about every folder separately takes half a minute on a big drive; the table is one long file, so
 reading it is several times faster. It needs administrator rights, because the drive is opened as raw data – and it

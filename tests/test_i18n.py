@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import re
 import string
 import unittest
 from pathlib import Path
@@ -63,6 +64,31 @@ class TranslationsComplete(unittest.TestCase):
                 if isinstance(n, ast.arg) and n.arg == "_":
                     bad.append(f"{f.name}:{n.lineno}")
         self.assertEqual(bad, [])
+
+
+class OwnWords(unittest.TestCase):
+    """TidyScope describes itself in its own words – never “like” some other program."""
+
+    COMPARISON = re.compile(r"(?i:\b(?:jak|jak we?|jak z|jak robi(?: to)?|podobn\w+ do|w stylu|na wzór|wzorem|wzorowan\w+ na|"
+                            r"znan\w+ z|like|similar to|inspired by|modell?ed on|in the style of|better than|"
+                            r"alternative to|(?:way|as) in|(?:the )?way))\s+(?:the )?[„“\"*]*([A-Z][\w+.-]+)")
+    ALLOWED = {"Windows", "Explorer", "Eksploratorze"}  # parts of the system TidyScope works with
+
+    def compared_with(self, text):
+        return [m[0] for m in self.COMPARISON.finditer(text) if m[1] not in self.ALLOWED]
+
+    def test_finds_comparisons(self):
+        for text in ("miejsce — jak w OtherApp, ale", "read-only, like OtherApp does", "the way OtherApp does it",
+                     "podobny do „OtherApp”"):
+            self.assertTrue(self.compared_with(text), text)
+        self.assertFalse(self.compared_with("Animacje: jak w Windows; like Windows"))
+
+    def test_no_comparisons_to_other_programs(self):
+        root = PACKAGE.parent
+        files = [f for f in PACKAGE.rglob("*") if f.suffix in (".py", ".js", ".html", ".css")]
+        for f in files + sorted(root.glob("*.md")):
+            for number, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+                self.assertEqual(self.compared_with(line), [], f"{f.relative_to(root)}:{number}")
 
 
 class LanguageSwitch(unittest.TestCase):

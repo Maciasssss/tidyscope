@@ -36,7 +36,7 @@ FOF_NOERRORUI, FOF_WANTNUKEWARNING = 0x0400, 0x4000
 
 
 def send_to_recycle_bin(paths: list[str]) -> None:
-    """Moves files/folders to the Recycle Bin (like the Delete key in Explorer)."""
+    """Moves files/folders to the Recycle Bin, from which they can be restored."""
     joined = "\0".join(os.path.abspath(p) for p in paths) + "\0\0"
     buf = ctypes.create_string_buffer(joined.encode("utf-16-le"))
     op = SHFILEOPSTRUCTW()

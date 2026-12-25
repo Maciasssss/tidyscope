@@ -1082,8 +1082,8 @@ TEXTS: dict[str, str] = {
         "Empty folders: {folders}, broken shortcuts: {shortcuts}.",
     "prowadzi do: {target}":
         "leads to: {target}",
-    "Które foldery zajmują najwięcej miejsca — jak w WizTree, ale z wyjaśnieniami. Rozwijaj foldery strzałką; pasek pokazuje, jaką część folderu wyżej zajmuje dany element. Przy znanych folderach piszę, co to jest i jak bezpiecznie odzyskać z nich miejsce. Widok „Mapa” rysuje to samo jako prostokąty: im większy, tym więcej zajmuje. Cały dysk liczy się ok. pół minuty, a w trybie administratora kilka–kilkanaście sekund (czytam wtedy spis plików wprost z dysku).":
-        "Which folders take the most space – like WizTree, but with explanations. Expand folders with the arrow; the bar shows how much of the folder above an item takes. For known folders I say what they are and how to safely get space back from them. The “Map” view draws the same as rectangles: the bigger, the more it takes. A whole drive takes about half a minute, and in administrator mode a few to a dozen seconds (I then read the file list straight from the drive).",
+    "Które foldery zajmują najwięcej miejsca i co w nich jest. Rozwijaj foldery strzałką; pasek pokazuje, jaką część folderu wyżej zajmuje dany element. Przy znanych folderach piszę, co to jest i jak bezpiecznie odzyskać z nich miejsce. Widok „Mapa” rysuje to samo jako prostokąty: im większy, tym więcej zajmuje. Cały dysk liczy się ok. pół minuty, a w trybie administratora kilka–kilkanaście sekund (czytam wtedy spis plików wprost z dysku).":
+        "Which folders take the most space, and what is in them. Expand folders with the arrow; the bar shows how much of the folder above an item takes. For known folders I say what they are and how to safely get space back from them. The “Map” view draws the same as rectangles: the bigger, the more it takes. A whole drive takes about half a minute, and in administrator mode a few to a dozen seconds (I then read the file list straight from the drive).",
     "pozostałe, mniejsze":
         "the rest, smaller",
     "Odczytano wprost ze spisu plików dysku; plik widoczny w kilku miejscach liczę raz.":

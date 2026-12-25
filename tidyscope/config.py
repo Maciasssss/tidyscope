@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "TidyScope"
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 REPOSITORY = "Maciasssss/tidyscope"  # on GitHub
 FROZEN = getattr(sys, "frozen", False)  # True when running as TidyScope.exe
 

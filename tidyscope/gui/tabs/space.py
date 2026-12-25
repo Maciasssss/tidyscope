@@ -19,7 +19,7 @@ MAP_TILES, MAP_INNER = 40, 14  # rectangles on the map, and inside each of them 
 class SpaceTab(ScanTab):
     key, icon = "space", "space"
     title = _("Gdzie jest miejsce")
-    intro = _("Które foldery zajmują najwięcej miejsca — jak w WizTree, ale z wyjaśnieniami. Rozwijaj foldery "
+    intro = _("Które foldery zajmują najwięcej miejsca i co w nich jest. Rozwijaj foldery "
               "strzałką; pasek pokazuje, jaką część folderu wyżej zajmuje dany element. Przy znanych folderach "
               "piszę, co to jest i jak bezpiecznie odzyskać z nich miejsce. Widok „Mapa” rysuje to samo jako prostokąty: im "
               "większy, tym więcej zajmuje. Cały dysk liczy się ok. pół minuty, a w trybie administratora kilka–kilkanaście "

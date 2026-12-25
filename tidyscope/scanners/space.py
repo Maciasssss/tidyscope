@@ -1,4 +1,4 @@
-"""Sizes of all folders (like WizTree) and descriptions of well-known folders."""
+"""Sizes of all folders and descriptions of well-known folders."""
 from __future__ import annotations
 
 import os
@@ -115,7 +115,7 @@ def _walk_sizes(top: str, cancel, counter: list, progress):
 
 def scan_sizes(root: str, cancel, progress) -> dict:
     """The size of every folder under root. Two ways (Strategy): a whole drive in administrator mode is read from its
-    file table, like WizTree does; everything else – and whenever that fails – is walked folder by folder."""
+    file table; everything else – and whenever that fails – is walked folder by folder."""
     if len(root) == 3 and root.endswith(":\\") and is_admin():
         progress(_("Czytam spis plików dysku {drive}…").format(drive=root[:2]))
         try:
