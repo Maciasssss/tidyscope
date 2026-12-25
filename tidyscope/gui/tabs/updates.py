@@ -10,11 +10,13 @@ from __future__ import annotations
 import os
 from concurrent.futures import ThreadPoolExecutor
 
+from ...errorlog import report
 from ...i18n import _, plural
 from ...scanners import driver_store, winget
 from ...scanners import drivers as drv
 from ...scanners import update_advisor as adv
 from ...utils.format import human
+from ...utils.proc import Cancelled
 from ..listmodel import TECH, ListModel
 from .base import ScanTab, action, control
 
@@ -26,6 +28,7 @@ OLD_COPIES_SEARCH = _("Stara wersja sterownika")  # what the Caches tab calls th
 class UpdatesTab(ScanTab):
     """“Updates”: programs with newer versions (winget, updated on request) and drivers by hardware (read-only)."""
     key, icon = "updates", "update"
+    remembers = True
     title = _("Aktualizacje")
     intro = _("Programy i sterowniki posegregowane według sprzętu: karta graficzna, procesor, dźwięk i słuchawki, "
               "system… Każda pozycja ma stan — zalecana aktualizacja, nic nie trzeba robić albo zbędne. Programy "
@@ -70,7 +73,7 @@ class UpdatesTab(ScanTab):
         return out
 
     def on_show(self):
-        if not self.scanned and not self.app.busy:
+        if not (self.scanned or self.partial or self.app.busy):
             self.refresh()  # first visit: check right away (reading only, nothing is changed)
 
     def on_set(self, cid, value):
@@ -81,16 +84,22 @@ class UpdatesTab(ScanTab):
     def scan(self, _params, cancel, progress):
         def programs():
             try:
-                return winget.list_upgrades(), None
+                return winget.list_upgrades(cancel=cancel), None
+            except Cancelled:
+                return [], None
             except RuntimeError as exc:
                 return [], str(exc)
 
         def old_copies():
             try:
-                return driver_store.old_packages(driver_store.in_use_infs(), cancel)
-            except RuntimeError:
+                return driver_store.old_packages(driver_store.in_use_infs(cancel), cancel)
+            except Cancelled:
+                return []
+            except RuntimeError as exc:
+                report("looking for old driver versions", exc)
                 return []
 
+        drv.DRIVER_LIST.forget()  # “Check for updates” reads the drivers anew – once, for both jobs below
         with ThreadPoolExecutor(max_workers=2) as pool:  # winget, the driver store and Windows Update at once
             job_programs, job_store = pool.submit(programs), pool.submit(old_copies)
             data = drv.scan_drivers(cancel, progress)
@@ -117,9 +126,9 @@ class UpdatesTab(ScanTab):
     # ── building rows ──
     def render(self):
         keep = {r["package_id"] for r in self.list.checked_rows() if r.get("package_id")}
-        self.list.clear()
         if not self.data:
             return
+        self.list.clear()
         self.entries = adv.plan(self.data)
         show = self.values.get("show", "all")
         states = next(s for fid, _label, s in adv.FILTERS if fid == show)
@@ -144,7 +153,7 @@ class UpdatesTab(ScanTab):
                                     tags=("muted",) if e.state == adv.State.AUTO else ())
                 if e.package_id in keep:
                     self.list.set_checked(iid, True)
-        self.list.set_empty(_("Nic tu nie ma w tym widoku.") if self.entries else _("Nie znaleziono sterowników."))
+        self.list.set_empty(self.empty_text(_("Nic tu nie ma w tym widoku.") if self.entries else _("Nie znaleziono sterowników.")))
         self.touch()  # the filter's counts changed
 
     @staticmethod
@@ -191,7 +200,10 @@ class UpdatesTab(ScanTab):
                 if app.cancel_event.is_set():
                     break
                 app.progress(_("Aktualizuję: {name}…").format(name=r["title"]))
-                results.append((r["title"], *winget.upgrade(r["package_id"])))
+                results.append((r["title"], *winget.upgrade(
+                    r["package_id"], cancel=app.cancel_event, on_wait=lambda name=r["title"]: app.progress(
+                        _("Kończę: {name} — tego nie można bezpiecznie uciąć w połowie. Następnych już nie uruchomię."
+                          ).format(name=name)))))
             return results
 
         def done(results):

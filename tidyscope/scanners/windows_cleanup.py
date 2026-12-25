@@ -10,10 +10,12 @@ import re
 import subprocess
 from pathlib import Path
 
-from ..config import HOME, LOCAL, NO_WINDOW, WINDIR
+from ..config import HOME, LOCAL, WINDIR
 from ..models import CleanupItem, Mode, Risk
-from ..utils.fs import dir_size, last_access
-from ..utils.scan_cache import CACHE
+from ..utils.format import fmt_date
+from ..utils.fs import dir_size, last_access, old_children
+from ..utils.proc import Cancelled, run_command
+from ..utils.scan_cache import SlowMeasure
 from ..utils.winapi import is_admin, total_ram
 from .registry import cache_source
 from ..i18n import _
@@ -40,6 +42,39 @@ def windows_update_cache(cancel, progress):
             _("Pobrane aktualizacje Windows"), [folder], _("Pliki instalacyjne aktualizacji, które Windows już zainstalował."),
             _("Nic — Windows pobierze ponownie to, czego jeszcze potrzebuje."), risk=Risk.SAFE, mode=Mode.CONTENTS,
             min_age=2, size=size))
+
+
+DUMP_MIN_AGE = 7  # days; a fresh one may still be needed to find out what happened
+
+
+def dump_folders() -> list[tuple[Path, str]]:
+    """[(folder, pattern)] where Windows writes its memory after a crash of the system or of the graphics driver."""
+    reports = WINDIR / "LiveKernelReports"
+    try:
+        kinds = [Path(e.path) for e in os.scandir(reports) if e.is_dir(follow_symlinks=False)]
+    except OSError:
+        kinds = []
+    return [(d, "*.dmp") for d in (reports, *kinds, WINDIR / "Minidump") if d.is_dir()] + [(WINDIR, "MEMORY.DMP")]
+
+
+@cache_source
+def windows_crash_dumps(cancel, progress):
+    progress(_("Szukam zrzutów pamięci Windows…"))
+    for pattern in ("*.dmp", "MEMORY.DMP"):
+        folders = [d for d, p in dump_folders() if p == pattern]
+        files = [f for d in folders for f in old_children(str(d), DUMP_MIN_AGE, cancel, (pattern,))]
+        if not files:
+            continue
+        newest = max(os.path.getmtime(path) for path, _size in files)
+        yield _admin(CleanupItem(
+            _("Zrzuty pamięci Windows po awariach") if pattern == "*.dmp" else _("Pełny zrzut pamięci Windows (MEMORY.DMP)"),
+            folders, _("Zapis pamięci komputera z chwili, gdy zawiesił się Windows albo sterownik (np. karty graficznej). "
+                       "Plików: {count}, najnowszy z {date}.").format(count=len(files), date=fmt_date(newest)),
+            _("Nic się nie zepsuje. Nie da się już tylko zbadać przyczyny tamtych awarii — jeśli właśnie szukasz powodu "
+              "zawieszania się komputera, zostaw je."),
+            _("Nie da się ich odtworzyć — nowe powstaną dopiero przy kolejnej awarii."),
+            risk=Risk.CHECK, mode=Mode.CONTENTS, min_age=DUMP_MIN_AGE, size=sum(size for _path, size in files),
+            meta={"only": (pattern,)}))
 
 
 @cache_source
@@ -140,28 +175,39 @@ def parse_component_store(text: str) -> tuple[bool, int]:
     return recommended, total
 
 
+def analyze_component_store(cancel):
+    """[cleanup recommended, reclaimable bytes] from DISM – takes 30–50 s. It only reads, so stopping it is safe."""
+    try:
+        res = run_command(["Dism.exe", "/Online", "/Cleanup-Image", "/AnalyzeComponentStore", "/English"], 300, cancel)
+    except (OSError, subprocess.SubprocessError, Cancelled):
+        return None
+    return list(parse_component_store(res.stdout)) if res.returncode == 0 else None
+
+
+COMPONENT_STORE = SlowMeasure(COMPONENT_STORE_KEY, COMPONENT_STORE_MAX_AGE, analyze_component_store)
+
+
 @cache_source
 def component_store(cancel, progress):
-    """WinSxS: old versions of system components kept after updates. Analysing needs administrator rights."""
+    """WinSxS: old versions of system components kept after updates. Analysing needs administrator rights and takes
+    long, so the last answer is shown at once and a new one (at most once a day) comes from the background."""
     if not is_admin() or cancel.is_set():
         return
-    known = CACHE.get(COMPONENT_STORE_KEY, COMPONENT_STORE_MAX_AGE)  # DISM takes ~30 s – its answer is kept a day
-    if known is None:
-        progress(_("Sprawdzam magazyn składników Windows (DISM, do minuty)…"))
-        try:
-            res = subprocess.run(["Dism.exe", "/Online", "/Cleanup-Image", "/AnalyzeComponentStore", "/English"],
-                                 capture_output=True, text=True, errors="replace", timeout=300, creationflags=NO_WINDOW)
-        except (OSError, subprocess.SubprocessError):
-            return
-        if res.returncode != 0 or cancel.is_set():
-            return
-        known = list(parse_component_store(res.stdout))
-        CACHE.put(COMPONENT_STORE_KEY, known)
-    recommended, size = known
+    yield from component_store_items()
+    if not COMPONENT_STORE.fresh():
+        COMPONENT_STORE.renew()
+
+
+def component_store_items():
+    known = COMPONENT_STORE.last()
+    if not known:
+        return
+    (recommended, size), measured = known
     if recommended and size:
         yield _admin(CleanupItem(
             _("Stare składniki systemu Windows (WinSxS)"), [],
-            _("Starsze wersje plików systemowych, które Windows trzyma po aktualizacjach."),
+            _("Starsze wersje plików systemowych, które Windows trzyma po aktualizacjach.") + " " + _(
+                "Zmierzone {date}.").format(date=fmt_date(measured)),
             _("Windows usunie wersje zastąpione przez nowsze (oficjalne narzędzie DISM, potrwa kilka minut). "
               "Zainstalowanych już aktualizacji nie da się potem odinstalować."),
             _("Nie trzeba — działająca wersja systemu zostaje."), risk=Risk.SAFE, mode=Mode.COMMAND,

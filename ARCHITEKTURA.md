@@ -39,7 +39,16 @@ config.py      ścieżki i stałe                           ← nie zależy od n
 | `scanners/winget.py` | aktualizacje programów przez winget (lista oraz aktualizacja tylko tego, co potwierdził użytkownik) |
 | `compression.py` | odwracalna kompresja Windows (compact.exe /EXE) rzadko używanych gier i programów |
 | `restore_point.py` | punkt przywracania systemu przed odinstalowaniem programów, sprzątaniem Windows albo aktualizacją programów |
+| `utils/safe_file.py` | zapis pliku z danymi w jednym kroku (plik tymczasowy → podmiana), więc awaria nigdy nie zostawi połowy pliku |
+| `errorlog.py` | nieoczekiwane błędy ze szczegółami (`bledy.log`); `report()` dla błędów pomijanych celowo – pasek stanu mówi wtedy, że czegoś nie udało się sprawdzić |
 | `utils/scan_cache.py` | pamięta wolne pomiary między uruchomieniami (analiza magazynu składników DISM, ok. 30 s) przez dobę; zapominane po sprzątaniu |
+| `utils/mft.py` | czyta spis plików dysku NTFS wprost z dysku (tylko do odczytu, administrator); cokolwiek nietypowego = `MftError` i zwykłe przeglądanie folderów |
+| `utils/shortcuts.py` | czytnik skrótów `.lnk`: mówi „zepsuty” tylko wtedy, gdy to pewne (lokalny, podłączony dysk, plik naprawdę nie istnieje) |
+| `scanners/browsers.py` | przeglądarki i aplikacje zbudowane jak przeglądarka: jeden opis układu folderów Chromium dla wszystkich |
+| `scanners/clutter.py` | puste foldery i zepsute skróty |
+| `gui/results.py` | `ResultStore` – listy z poprzedniego skanu, pokazywane od razu po otwarciu |
+| `releases.py` | czy jest nowsza wersja (raz dziennie, tylko powiadomienie) |
+| `support.py` | raport do zgłoszenia problemu, bez nazwy użytkownika i komputera |
 | `utils/vdf.py` | czytnik plików Steama w formacie KeyValues (libraryfolders.vdf, appmanifest_*.acf) |
 | `gui/app.py` | kontroler: zakładki, zadania w tle, „Skanuj wszystko” (skany działają jednocześnie) – bez kodu okna; z oknem rozmawia przez `Bridge` |
 | `gui/confirm.py` | teksty wspólnego potwierdzenia usuwania i raportu (co trafi dokąd, propozycja punktu przywracania) |
@@ -63,6 +72,10 @@ config.py      ścieżki i stałe                           ← nie zależy od n
   więc testy podają własne (pliki tymczasowe zamiast Twojego dziennika).
 * **Łańcuch odpowiedzialności** (`scanners/update_advisor.py`) – `DRIVER_RULES` to lista małych reguł; pierwsza,
   która zna dany sterownik, decyduje o jego stanie. Nowy przypadek = nowa reguła na liście, reszta bez zmian.
+* **Pamiątka (Memento)** – `ListModel.dump()/load()` zapisują i odtwarzają listę z poprzedniego skanu. Odtworzone wiersze
+  (`stale`) nie mają poleceń, nie dają się zaznaczyć, a `App.delete_rows` i tak by je odrzucił.
+* **„Stare od razu, nowe w tle”** (`SlowMeasure` w `utils/scan_cache.py`) – wolny pomiar (DISM) pokazuje ostatnią odpowiedź,
+  a nową robi w tle; zatrzymywany przed każdym usuwaniem i przy zamykaniu.
 * **Kompozyt** – „Skanuj wszystko” uruchamia skany zakładek obok siebie i pokazuje każdy wynik, gdy tylko jest gotowy.
 * **Szybkość** – kliknięcie kwadracika wysyła do strony tylko zaznaczenie (`checks`), a nie całą listę od nowa; cały
   widok idzie tylko wtedy, gdy zmieniają się wiersze (`ListModel.shape`). Animacje strony nie restartują się przy odświeżeniu.
@@ -73,7 +86,12 @@ config.py      ścieżki i stałe                           ← nie zależy od n
 1. Skanery pomijają foldery systemowe, AppData, repozytoria git i foldery programów.
 2. Każda pozycja ma ocenę ryzyka; czerwonych nic nie zaznacza automatycznie.
 3. Lista „Chronione” użytkownika.
-4. `is_critical_path` – ostatnia linia obrony w samym usuwaniu (dysk, Windows, konto, Program Files, sam program).
+4. `is_critical_path` – ostatnia linia obrony w samym usuwaniu (dysk, Windows, pliki rozruchowe i odzyskiwania, foldery
+   wszystkich kont, Pulpit/Dokumenty/OneDrive tam, gdzie naprawdę są, Program Files, sam program i każdy folder, który
+   zawiera któreś z tych miejsc). Sprawdza ścieżkę tak, jak zapisana, i to, dokąd naprawdę prowadzi (dowiązania).
+   `still_unneeded` tuż przed usunięciem sprawdza, czy folder nadal jest pusty, a skrót zepsuty.
+   W folderze Windows wolno usunąć tylko pliki tymczasowe, pobrane aktualizacje i zrzuty pamięci `*.dmp` (`is_crash_dump`).
+   Duplikaty: `copy_survives` tuż przed usunięciem sprawdza, czy kopia, która ma zostać, nadal jest i się nie zmieniła.
 5. Domyślnie Kosz, dziennik każdej operacji i przywracanie w zakładce Historia.
 
 ## Jak dodać nowe źródło do „Cache i narzędzia”

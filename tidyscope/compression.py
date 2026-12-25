@@ -51,7 +51,7 @@ def compress(folder: str, name: str, cancel) -> int:
     code = _run(compress_command(folder), cancel)
     saved = max(0, (disk_free(folder) or 0) - before)
     if code != -1:
-        recs = records()
+        recs = dict(records())
         recs[os.path.normcase(os.path.abspath(folder))] = {"name": name, "date": time.time(), "saved": saved}
         SETTINGS.data["compressed"] = recs
         SETTINGS.save()
@@ -62,7 +62,7 @@ def uncompress(folder: str, cancel) -> bool:
     code = _run(uncompress_command(folder), cancel)
     if code == -1:
         return False
-    recs = records()
+    recs = dict(records())
     recs.pop(os.path.normcase(os.path.abspath(folder)), None)
     SETTINGS.data["compressed"] = recs
     SETTINGS.save()

@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 APP_NAME = "TidyScope"
+VERSION = "1.4.0"
+REPOSITORY = "Maciasssss/tidyscope"  # on GitHub
 FROZEN = getattr(sys, "frozen", False)  # True when running as TidyScope.exe
 
 # ── program location ───────────────────────────────────────────────────────────
@@ -50,7 +52,9 @@ DATA_DIR = APP_DIR if _writable(APP_DIR) else LOCAL / "TidyScope"
 DELETE_LOG = DATA_DIR / "dziennik_usuniec.txt"
 PIP_RESTORE = DATA_DIR / "odinstalowane_pakiety.txt"
 SETTINGS_FILE = DATA_DIR / "ustawienia.json"
+ERROR_LOG = DATA_DIR / "bledy.log"                   # unexpected errors (see errorlog.py)
 SUMMARY_CACHE = DATA_DIR / "ostatni_skan.json"
+RESULTS_FILE = DATA_DIR / "poprzednie_wyniki.json"  # the last lists, shown at once at the next start
 SCAN_CACHE = DATA_DIR / "pamiec_pomiarow.json"     # slow measurements kept for a while (e.g. DISM)
 INSTANCE_LOCK = "Local\\TidyScope-single-instance"
 REMINDER_TASK = "TidyScope - weekly reminder"

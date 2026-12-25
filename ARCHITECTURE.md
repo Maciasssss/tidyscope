@@ -39,7 +39,16 @@ written in Polish first) and every one of them has an English translation — se
 | `scanners/winget.py` | program updates through winget (listing, and updating only what the user confirmed) |
 | `compression.py` | reversible Windows compression (compact.exe /EXE) of rarely used games and programs |
 | `restore_point.py` | a System Restore point before uninstalling programs, cleaning Windows or updating programs |
+| `utils/safe_file.py` | writes a data file in one step (temporary file → swap), so a crash never leaves half of it |
+| `errorlog.py` | unexpected errors with technical details (`bledy.log`); `report()` for errors that are skipped on purpose – the status line then says that something couldn't be checked |
 | `utils/scan_cache.py` | remembers slow measurements between runs (the DISM component-store analysis, ~30 s) for a day; forgotten after cleaning |
+| `utils/mft.py` | reads the file table of an NTFS drive straight from the drive (read-only, administrator); anything unusual = `MftError` and the ordinary walk through the folders |
+| `utils/shortcuts.py` | a reader of `.lnk` shortcuts: says “broken” only when that is certain (a local, connected drive and the file really isn't there) |
+| `scanners/browsers.py` | browsers and apps built like one: a single description of Chromium's folder layout for all of them |
+| `scanners/clutter.py` | empty folders and broken shortcuts |
+| `gui/results.py` | `ResultStore` – the lists of the previous scan, shown right after opening |
+| `releases.py` | is there a newer version (once a day, a notice only) |
+| `support.py` | the report for asking for help, without the names of the user and the computer |
 | `utils/vdf.py` | reader for Steam's KeyValues files (libraryfolders.vdf, appmanifest_*.acf) |
 | `gui/app.py` | the controller: tabs, background tasks, “Scan everything” (the scans run at the same time) – no window code; talks to the window through a `Bridge` |
 | `gui/confirm.py` | the texts of the shared delete confirmation and its report (what goes where, the restore-point offer) |
@@ -64,6 +73,10 @@ written in Polish first) and every one of them has an English translation — se
   pass their own (temporary files instead of your real log).
 * **Chain of responsibility** (`scanners/update_advisor.py`) – `DRIVER_RULES` is a list of small rules; the first one
   that knows a driver decides its state. A new case = a new rule in the list, nothing else changes.
+* **Memento** – `ListModel.dump()/load()` save and bring back the list of the previous scan. The rows that come back (`stale`)
+  hold no commands and can't be selected, and `App.delete_rows` would reject them anyway.
+* **“The old one now, the new one from the background”** (`SlowMeasure` in `utils/scan_cache.py`) – a slow measurement (DISM)
+  shows its last answer and gets a new one in the background; it is stopped before every deletion and on closing.
 * **Composite** – “Scan everything” runs the tabs' own scans side by side and shows each result as it arrives.
 * **Speed** – a click on a checkbox sends the page only the selection (`checks`), not the whole list again; the whole
   view is sent only when the rows change (`ListModel.shape`). The page keeps its animations running between updates.
@@ -74,8 +87,12 @@ written in Polish first) and every one of them has an English translation — se
 1. Scanners skip system folders, AppData, git repositories and program folders.
 2. Every item has a risk rating; nothing auto-selects red items.
 3. The user's "Protected" list.
-4. `is_critical_path` – the last line of defence inside deletion itself (drive root, Windows, account folder,
-   Program Files, the program itself).
+4. `is_critical_path` – the last line of defence inside deletion itself (drive root, Windows, recovery and boot files,
+   every account's folder, Desktop/Documents/OneDrive wherever they really are, Program Files, the program itself, and
+   any folder that contains one of them). It checks the path as written and where it really leads (junctions).
+   `still_unneeded` checks right before deleting that a folder is still empty and a shortcut still broken.
+   In the Windows folder only temporary files, downloaded updates and `*.dmp` memory dumps (`is_crash_dump`) may be deleted.
+   Duplicates: `copy_survives` checks right before deleting that a copy that should stay is still there, unchanged.
 5. Recycle Bin by default, a log of every operation, and restore in the History tab.
 
 ## Adding a new "Caches & tools" source

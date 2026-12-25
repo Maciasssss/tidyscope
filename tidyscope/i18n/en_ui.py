@@ -47,7 +47,44 @@ TEXTS: dict[str, str] = {
     "Gotowe.": "Done.",
     "Wystąpił błąd.": "An error occurred.",
     "Wystąpił błąd:\n\n{exc}": "An error occurred:\n\n{exc}",
-    "Błąd programu:\n\n": "Program error:\n\n",
+    "Szczegóły zapisałem w pliku {name} (obok ustawień programu).":
+        "The details are in the file {name} (next to the program's settings).",
+    "Części miejsc nie udało się sprawdzić — szczegóły w pliku {name}.":
+        "Some places couldn't be checked — details in the file {name}.",
+    "Nie udało się sprawdzić: {names}.\n\nPozostałe zakładki są gotowe. Szczegóły błędu zapisałem w pliku {name}.":
+        "Couldn't check: {names}.\n\nThe other tabs are ready. The details of the error are in the file {name}.",
+    "Nie udało się tego sprawdzić — wystąpił błąd. Szczegóły są w pliku {name}.":
+        "This couldn't be checked — an error occurred. The details are in the file {name}.",
+    "Przerwano przed końcem — tu może jeszcze coś być. Uruchom szukanie jeszcze raz.":
+        "Stopped before the end — there may be more here. Run the search again.",
+    "Skanowanie przerwano — te liczby są niepełne.": "The scan was stopped — these numbers are incomplete.",
+    "Plik ustawień był uszkodzony (np. przez nagłe wyłączenie komputera). Wczytałem jego poprzednią kopię, więc "
+    "prawie nic nie przepadło.\n\nSprawdź tylko, czy ostatnio dodane rzeczy są w oknie „Chronione…”.":
+        "The settings file was damaged (e.g. by a sudden power-off). I loaded its previous copy, so almost nothing was "
+        "lost.\n\nJust check that the things you added recently are in the “Protected…” window.",
+    "Plik ustawień był uszkodzony i nie mam jego kopii, więc zaczynam od ustawień domyślnych.\n\nWAŻNE: lista "
+    "„Chronione…” jest teraz pusta — dodaj do niej swoje foldery, zanim zaczniesz sprzątać. Usługi wyłączone "
+    "wcześniej w TidyScope włączysz w Windows (services.msc).\n\nUszkodzony plik zachowałem jako {name}.":
+        "The settings file was damaged and there is no copy of it, so I'm starting with the defaults.\n\nIMPORTANT: the "
+        "“Protected…” list is empty now — add your folders to it before you clean anything. Services you switched off "
+        "in TidyScope can be turned on in Windows (services.msc).\n\nThe damaged file was kept as {name}.",
+    "UWAGA: te deinstalatory nie pytają o nic — zaczną usuwać od razu: ":
+        "WARNING: these uninstallers don't ask anything — they start removing at once: ",
+    "Przerwano na Twoją prośbę.": "Stopped as you asked.",
+    "\n\nNie zacząłem usuwać: {count} {word}.": "\n\nNot started: {count} {word}.",
+    "\n\nPrzerwane w połowie: ": "\n\nStopped halfway: ",
+    "\n\nPrzestałem czekać, ale te deinstalatory nadal działają — dokończ albo anuluj w ich oknie: ":
+        "\n\nI stopped waiting, but these uninstallers are still running — finish or cancel them in their window: ",
+    "\n\nZostawiłem {count} {word}, bo kopia, która miała zostać, zniknęła albo się zmieniła:\n":
+        "\n\nI left {count} {word} alone, because the copy that was supposed to stay is gone or has changed:\n",
+    "Polecenie się nie udało — niczego nie doliczam do odzyskanego miejsca":
+        "The command failed — not counted as recovered space",
+    "Przerwane w trakcie": "Stopped halfway",
+    "Usunięty częściowo — reszta była w użyciu albo przerwano usuwanie":
+        "Deleted in part — the rest was in use or the deletion was stopped",
+    "Nie usunięty — przerwano": "Not deleted — stopped",
+    "Kończę instalować bieżące pakiety — następnych już nie zacznę.":
+        "Finishing the current packages — I won't start the next ones.",
     "Dysk {value} — wolne {size} z {size2}": "Drive {value} — {size} free of {size2}",
     "W Koszu: {size}": "In Recycle Bin: {size}",
     "Kosz jest pusty.": "The Recycle Bin is empty.",
@@ -431,12 +468,6 @@ TEXTS: dict[str, str] = {
     "Deinstalator": "Uninstaller",
 
     # ui/tabs/space.py
-    "Które foldery zajmują najwięcej miejsca — jak w WizTree, ale z wyjaśnieniami. Rozwijaj foldery strzałką; "
-    "pasek pokazuje, jaką część folderu wyżej zajmuje dany element. Przy znanych folderach piszę, co to jest i jak "
-    "bezpiecznie odzyskać z nich miejsce. Cały dysk liczy się ok. pół minuty.":
-        "Which folders take up the most space — like WizTree, but with explanations. Expand folders with the "
-        "arrow; the bar shows what share of the parent folder an item takes. For well-known folders I explain "
-        "what they are and how to safely free space in them. The whole drive takes about half a minute.",
     "Policz": "Calculate",
     "Udział": "Share",
     "Plików": "Files",
@@ -964,4 +995,103 @@ TEXTS: dict[str, str] = {
         "Like Windows",
     "„Włączone” — płynne animacje nawet wtedy, gdy w Windows efekty animacji są wyłączone. „Jak w Windows” — według ustawienia Windows (Ustawienia → Ułatwienia dostępu → Efekty wizualne).":
         "“On” – smooth animations even when Windows' animation effects are off. “Like Windows” – follows the Windows setting (Settings → Accessibility → Visual effects).",
+    # 1.4
+    "Zapisz kopię ustawień":
+        "Save a copy of the settings",
+    "Wczytaj kopię ustawień":
+        "Load a copy of the settings",
+    "Wczytano ustawienia. Nowych pozycji na liście „Chronione…”: {added}. Usuwanie do Kosza: {recycle}.":
+        "Settings loaded. New entries on the “Protected…” list: {added}. Deleting to the Recycle Bin: {recycle}.",
+    "Zapisano kopię ustawień: {path}":
+        "Settings copy saved: {path}",
+    "To nie jest kopia ustawień TidyScope.":
+        "This is not a copy of TidyScope settings.",
+    "włączone":
+        "on",
+    "WYŁĄCZONE — pliki będą usuwane na zawsze":
+        "OFF – files will be deleted for good",
+    "Foldery, filtry i język zadziałają po ponownym uruchomieniu programu.":
+        "Folders, filters and the language will apply after the program is restarted.",
+    "Foldery, filtry i język zadziałają po ponownym uruchomieniu programu. Uruchomić go teraz ponownie?":
+        "Folders, filters and the language will apply after the program is restarted. Restart it now?",
+    "Jest nowa wersja TidyScope: {version} (masz {current}).\n\nOtworzyć jej stronę w przeglądarce? Tam przeczytasz, co się zmieniło, i pobierzesz nowy plik. TidyScope niczego nie pobiera sam.":
+        "There is a new version of TidyScope: {version} (you have {current}).\n\nOpen its page in the browser? There you can read what changed and download the new file. TidyScope never downloads anything itself.",
+    "Nie udało się zapisać kopii ustawień:\n{exc}":
+        "Couldn't save the copy of the settings:\n{exc}",
+    "\n\nZostawiłem {count} {word}, bo od czasu szukania coś się w nich zmieniło (folder nie jest już pusty albo skrót znów działa):\n":
+        "\n\nI left {count} {word} alone, because something changed since the search (the folder isn't empty any more or the shortcut works again):\n",
+    "Folder wyżej":
+        "Folder above",
+    "Kliknij, żeby zobaczyć szczegóły; kliknij dwukrotnie, żeby wejść głębiej.":
+        "Click to see the details; double-click to go deeper.",
+    "pliki i mniejsze foldery":
+        "files and smaller folders",
+    "Ten folder jest pusty.":
+        "This folder is empty.",
+    "Sprawdzaj nowe wersje":
+        "Check for new versions",
+    "Raz dziennie pyta GitHub o numer najnowszej wersji TidyScope i tylko Cię powiadamia — niczego nie pobiera i nie wysyła żadnych danych o Tobie ani komputerze.":
+        "Once a day it asks GitHub for the number of the latest TidyScope version and only tells you – it downloads nothing and sends no data about you or your computer.",
+    "Kopia ustawień":
+        "Settings copy",
+    "Zapisz…":
+        "Save…",
+    "Wczytaj…":
+        "Load…",
+    "Zapisuje do pliku ustawienia i listę „Chronione…” — na wypadek ponownej instalacji Windows albo dla drugiego komputera. Wczytanie nigdy niczego nie usuwa z listy chronionych.":
+        "Saves the settings and the “Protected…” list to a file – in case you reinstall Windows, or for another computer. Loading never removes anything from the protected list.",
+    "Kopiuj raport":
+        "Copy report",
+    "Kopiuje do schowka wersję programu, wersję Windows i ostatnie błędy (bez Twojej nazwy użytkownika). Możesz go wkleić, zgłaszając problem na GitHubie. Nic nie jest wysyłane automatycznie.":
+        "Copies the program version, the Windows version and the latest errors to the clipboard (without your user name). You can paste it when reporting a problem on GitHub. Nothing is sent automatically.",
+    "Raport skopiowany. Przejrzyj go, zanim komuś wyślesz.":
+        "Report copied. Read it before you send it to anyone.",
+    "To wynik z poprzedniego skanu — zaznaczysz go, gdy lista się odświeży.":
+        "This is from the previous scan – you can tick it once the list is refreshed.",
+    "zaznaczysz je po odświeżeniu":
+        "you can tick them after the refresh",
+    "Wyniki z poprzedniego skanu ({when}) — {text}.":
+        "Results of the previous scan ({when}) – {text}.",
+    "odświeżanie przerwano, więc nie da się ich zaznaczyć":
+        "the refresh was stopped, so they can't be ticked",
+    "nie udało się ich odświeżyć, więc nie da się ich zaznaczyć":
+        "they couldn't be refreshed, so they can't be ticked",
+    "odświeżam… za chwilę będzie można je zaznaczać":
+        "refreshing… you'll be able to tick them in a moment",
+    "Puste foldery i skróty":
+        "Empty folders and shortcuts",
+    "Foldery bez ani jednego pliku i skróty, które prowadzą do nieistniejących programów (na Pulpicie, w menu Start i w wybranym folderze). Nie zajmują miejsca — chodzi o porządek. Pomijam foldery programów, repozytoria git, ukryte i te utworzone w ostatnim tygodniu. Skrótów do dysków sieciowych i odłączonych nie uznaję za zepsute.":
+        "Folders without a single file and shortcuts that lead to programs that are gone (on the Desktop, in the Start menu and in the chosen folder). They take no space – this is about tidiness. I skip program folders, git repositories, hidden folders and those created in the last week. Shortcuts to network and unplugged drives are not treated as broken.",
+    "Szukam pustych folderów i zepsutych skrótów…":
+        "Looking for empty folders and broken shortcuts…",
+    "Wybierz folder i kliknij „Szukaj”.":
+        "Choose a folder and click “Search”.",
+    "pusty od co najmniej {days} dni":
+        "empty for at least {days} days",
+    "Zepsute skróty":
+        "Broken shortcuts",
+    "Puste foldery":
+        "Empty folders",
+    "Czysto — nie ma tu pustych folderów ani zepsutych skrótów.":
+        "All tidy – there are no empty folders or broken shortcuts here.",
+    "Nazwa":
+        "Name",
+    "Uwagi":
+        "Notes",
+    "Puste foldery: {folders}, zepsute skróty: {shortcuts}.":
+        "Empty folders: {folders}, broken shortcuts: {shortcuts}.",
+    "prowadzi do: {target}":
+        "leads to: {target}",
+    "Które foldery zajmują najwięcej miejsca — jak w WizTree, ale z wyjaśnieniami. Rozwijaj foldery strzałką; pasek pokazuje, jaką część folderu wyżej zajmuje dany element. Przy znanych folderach piszę, co to jest i jak bezpiecznie odzyskać z nich miejsce. Widok „Mapa” rysuje to samo jako prostokąty: im większy, tym więcej zajmuje. Cały dysk liczy się ok. pół minuty, a w trybie administratora kilka–kilkanaście sekund (czytam wtedy spis plików wprost z dysku).":
+        "Which folders take the most space – like WizTree, but with explanations. Expand folders with the arrow; the bar shows how much of the folder above an item takes. For known folders I say what they are and how to safely get space back from them. The “Map” view draws the same as rectangles: the bigger, the more it takes. A whole drive takes about half a minute, and in administrator mode a few to a dozen seconds (I then read the file list straight from the drive).",
+    "pozostałe, mniejsze":
+        "the rest, smaller",
+    "Odczytano wprost ze spisu plików dysku; plik widoczny w kilku miejscach liczę raz.":
+        "Read straight from the drive's file list; a file visible in several places is counted once.",
+    "Lista":
+        "List",
+    "Mapa":
+        "Map",
+    "Lista jeszcze się odświeża — spróbuj za chwilę.":
+        "The list is still being refreshed – try again in a moment.",
 }

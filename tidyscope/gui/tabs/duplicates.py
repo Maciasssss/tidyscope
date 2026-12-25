@@ -139,7 +139,7 @@ class DuplicatesTab(ScanTab):
                               data, parent=g)
         wasted = sum(s * (len(f) - 1) for s, f in groups)
         more = _(" (pokazano 3000 największych)") if len(groups) > 3000 else ""
-        self.list.set_empty(_("Nie znalazłem duplikatów — tu jest porządek."))
+        self.list.set_empty(self.empty_text(_("Nie znalazłem duplikatów — tu jest porządek.")))
         self.app.set_status(_("Duplikaty: {count} {word}{more}, można odzyskać {size}.").format(
             count=len(groups), word=plural(len(groups), "grupa", "grupy", "grup"), more=more, size=human(wasted)))
 
@@ -164,7 +164,7 @@ class DuplicatesTab(ScanTab):
                                                        dt.datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M")),
                               data, parent=g)
         self.scanned = True
-        self.list.set_empty(_("Nie znalazłem podobnych zdjęć."))
+        self.list.set_empty(self.empty_text(_("Nie znalazłem podobnych zdjęć.")))
         self.app.set_status(_("Podobne zdjęcia: {count} grup. Obejrzyj podgląd, zanim coś usuniesz.").format(
             count=len(groups)))
 
@@ -275,7 +275,17 @@ class DuplicatesTab(ScanTab):
                 self.app.bridge.inform(_("W jednej z grup zaznaczono WSZYSTKIE kopie (podświetliłem ją).\n"
                                          "Zostaw przynajmniej jedną, żeby nie stracić pliku."), "warning")
                 return
-        self.app.delete_rows(self.list.checked_rows(), after=self.after_delete, hidden=self.list.hidden_checked())
+        self.app.delete_rows(self.rows_to_delete(), after=self.after_delete, hidden=self.list.hidden_checked())
+
+    def rows_to_delete(self) -> list[dict]:
+        """The ticked copies, each knowing which copies of its group stay – deletion checks right before removing
+        a file that one of them is really still there (see safety.copy_survives)."""
+        rows, out = self.list.rows, []
+        for _g, kids in self.groups():
+            kept = [(rows[k]["paths"][0], rows[k]["size"], rows[k]["mtime"]) for k in kids if k not in self.list.checked]
+            out += [{**rows[k], "kept_copies": kept, "identical": self.result_mode == self.IDENTICAL}
+                    for k in kids if k in self.list.checked]
+        return out
 
     def after_delete(self, _res):
         self.list.remove_missing()

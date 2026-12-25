@@ -4,9 +4,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import threading
 from pathlib import Path
 
 from .config import PROTECTED_PACKAGES, SETTINGS_FILE
+from .errorlog import report
+from .utils.safe_file import write_text
 
 
 def norm_pkg(name: str) -> str:
@@ -14,19 +18,22 @@ def norm_pkg(name: str) -> str:
 
 
 class Settings:
-    """Settings saved in ustawienia.json next to the program."""
+    """Settings saved in ustawienia.json next to the program.
+
+    They hold things that must not get lost: the protected list and how to turn switched-off services back on. So the
+    file is swapped in one step, the previous version is kept as a copy, and a damaged file is never quietly replaced
+    with the defaults – `problem` says what happened, so the window can tell the user."""
+    RESTORED, LOST = "restored", "lost"
 
     def __init__(self, path: Path):
-        self.path = path
+        self.path = Path(path)
+        self.backup = self.path.with_suffix(".kopia.json")
+        self.damaged = self.path.with_suffix(".uszkodzone.json")
+        self.problem: str | None = None
+        self._lock = threading.RLock()  # background work saves too (services, compression)
         self.data = {"recycle": True, "theme": "system", "protected_paths": [], "protected_packages": [],
                      "options": {}}
-        try:
-            with open(path, encoding="utf-8") as f:
-                loaded = json.load(f)
-            if isinstance(loaded, dict):
-                self.data.update(loaded)
-        except (OSError, ValueError):
-            pass
+        self.data.update(self._load())
         # a damaged or hand-edited file must not crash the program
         for key, kind in (("protected_paths", list), ("protected_packages", list), ("options", dict)):
             if not isinstance(self.data.get(key), kind):
@@ -35,17 +42,83 @@ class Settings:
         self.data["protected_packages"] = [p for p in self.data["protected_packages"] if isinstance(p, str) and p.strip()]
         self._refresh_cache()
 
+    @staticmethod
+    def _read(path: Path) -> dict | None:
+        """The file's content, or None when it is missing, unreadable or damaged."""
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return loaded if isinstance(loaded, dict) else None
+
+    def _load(self) -> dict:
+        self._file_ok = False  # whether the file on disk is good enough to become the backup copy
+        if not self.path.exists():
+            return {}  # the first start
+        loaded = self._read(self.path)
+        if loaded is not None:
+            self._file_ok = True
+            return loaded
+        try:
+            shutil.copy2(self.path, self.damaged)  # kept, so nothing is lost for good
+        except OSError:
+            pass
+        loaded = self._read(self.backup)
+        self.problem = self.LOST if loaded is None else self.RESTORED
+        return loaded or {}
+
     def _refresh_cache(self):
         self._paths = [os.path.normcase(os.path.abspath(p)).rstrip("\\") for p in self.data["protected_paths"]]
         self._pkgs = {norm_pkg(p) for p in self.data["protected_packages"]}
 
-    def save(self):
-        self._refresh_cache()
-        try:
-            with open(self.path, "w", encoding="utf-8") as f:
-                json.dump(self.data, f, ensure_ascii=False, indent=2)
-        except OSError:
-            pass
+    def save(self) -> bool:
+        with self._lock:
+            self._refresh_cache()
+            # a copy first: another thread may add a key while the text is being made
+            snapshot = {k: dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v
+                        for k, v in dict(self.data).items()}
+            try:
+                if self._file_ok:
+                    shutil.copy2(self.path, self.backup)
+                write_text(self.path, json.dumps(snapshot, ensure_ascii=False, indent=2))
+                self._file_ok = True
+                return True
+            except OSError as exc:
+                report("saving the settings", exc)
+                return False
+
+    # ── a copy to keep or to take to another computer ──
+    # Not in it: what belongs to this computer only (compressed programs, services switched off here).
+    PORTABLE = {"recycle": bool, "detailed": bool, "check_updates": bool, "motion": str, "language": str,
+                "protected_paths": list, "protected_packages": list, "options": dict}
+
+    def export_to(self, path) -> None:
+        with self._lock:
+            content = {k: self.data[k] for k in self.PORTABLE if k in self.data}
+            write_text(Path(path), json.dumps({"tidyscope_settings": 1, **content}, ensure_ascii=False, indent=2))
+
+    def import_from(self, path) -> int:
+        """Takes over the settings from an exported file; returns how many protected things it added. The protected lists
+        are joined, never replaced – loading a file must not leave anything unprotected. ValueError = not such a file."""
+        loaded = self._read(Path(path))
+        if loaded is None or loaded.get("tidyscope_settings") != 1:
+            raise ValueError("not a TidyScope settings file")
+        with self._lock:
+            added = 0
+            for key, kind in self.PORTABLE.items():
+                value = loaded.get(key)
+                if not isinstance(value, kind):
+                    continue
+                if key.startswith("protected_"):
+                    new = [v for v in value if isinstance(v, str) and v.strip() and v not in self.data[key]]
+                    self.data[key] = [*self.data[key], *dict.fromkeys(new)]
+                    added += len(set(new))
+                elif key == "options":
+                    self.data[key] = {**self.data[key], **value}
+                else:
+                    self.data[key] = value
+            self.save()
+            return added
 
     def get(self, key, default=None):
         return self.data["options"].get(key, default)

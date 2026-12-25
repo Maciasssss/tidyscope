@@ -86,7 +86,7 @@ class LargeFilesTab(ScanTab):
                            "effect": effect, "restore": restore, "last_used": opened},
                           checkable=checkable, keys=(name.lower(), size, os.path.dirname(path).lower(), opened, kind))
         self.scanned = True
-        self.list.set_empty(_("Nic nie znaleziono."))
+        self.list.set_empty(self.empty_text(_("Nic nie znaleziono.")))
         self.app.set_status(_("Największe pliki: pokazano {count}, razem {size}.").format(
             count=len(files), size=human(sum(f[0] for f in files))))
 

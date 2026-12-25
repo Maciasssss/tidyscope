@@ -11,6 +11,7 @@ from ...reminder import reminder_enabled, set_reminder
 from ...scanners.leftovers import GROUP_LEFTOVER
 from ...scanners.update_advisor import counts as update_counts
 from ...utils.format import human
+from ...utils.safe_file import write_text
 from .base import Tab
 
 
@@ -64,8 +65,7 @@ class SummaryTab(Tab):
         merged.update(fresh)
         self.cached = {"when": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "data": merged}
         try:
-            with open(SUMMARY_CACHE, "w", encoding="utf-8") as f:
-                json.dump(self.cached, f)
+            write_text(SUMMARY_CACHE, json.dumps(self.cached))
         except OSError:
             pass
 
@@ -97,6 +97,9 @@ class SummaryTab(Tab):
                 cl.set_checked(iid, True)
                 n += 1
         self.app.select_tab("cache")
+        if not n and cl.stale:
+            self.app.set_status(_("Lista jeszcze się odświeża — spróbuj za chwilę."))
+            return
         self.app.set_status(_("Zaznaczyłem {n} bezpiecznych pozycji. Przejrzyj listę i kliknij „Wyczyść zaznaczone”.").format(n=n))
 
     def handle(self, name, data):
@@ -120,9 +123,11 @@ class SummaryTab(Tab):
                 bucket(key)[risk] += size or 0
 
         cache = tabs["cache"]
-        if cache.scanned or cache.list.top:
+        fresh = [iid for iid in cache.list.top if iid not in cache.list.stale]
+        # while the scan runs its partial sums are shown only if there is nothing better (the previous result)
+        if cache.scanned or (fresh and "cache" not in ((self.cached or {}).get("data") or {})):
             bucket("cache"), bucket("tools")
-            for iid in cache.list.top:
+            for iid in fresh:
                 d = cache.list.rows[iid]
                 if d.get("estimate"):
                     continue  # “up to X GB” is an upper limit (e.g. a WSL disk) – it isn't added to the total
@@ -170,8 +175,12 @@ class SummaryTab(Tab):
             if self.from_cache:
                 sub += _("   Część wyników z ostatniego skanu ({when})").format(when=self.cached['when']) + \
                        (_(" — odświeżam…") if app.busy else ".")
-            if fresh and not app.busy:
-                self._save_cache(fresh)
+            partial = {k for k in fresh if app.by_key[self.OPENS[k]].partial}
+            if partial:
+                sub += "   " + _("Skanowanie przerwano — te liczby są niepełne.")
+            complete = {k: v for k, v in fresh.items() if k not in partial}
+            if complete and not app.busy:
+                self._save_cache(complete)
         cards = []
         for key, title, desc in self.CATEGORIES:
             v = self.data[key]

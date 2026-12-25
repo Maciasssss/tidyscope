@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from ..errorlog import report
 from ..i18n import _
-from ..utils.proc import run_powershell
+from ..utils.proc import Cancelled, run_powershell
 
 CAT_GPU, CAT_AUDIO, CAT_BOARD, CAT_CPU, CAT_NET = "gpu", "audio", "board", "cpu", "net"
 CAT_BT, CAT_STORAGE, CAT_USB, CAT_OTHER, CAT_WINDOWS = "bluetooth", "storage", "usb", "other", "windows"
@@ -87,7 +90,7 @@ class Hardware:
 # ── reading (PowerShell without a window; only double-quote-free scripts) ───────────────────────────────────────
 DRIVERS_PS = (
     "ConvertTo-Json -Compress -Depth 2 -InputObject @(Get-CimInstance Win32_PnPSignedDriver | "
-    "Where-Object { $_.DeviceName } | ForEach-Object { [pscustomobject]@{ "
+    "Where-Object { $_.DeviceName -or $_.InfName } | ForEach-Object { [pscustomobject]@{ "
     "name = [string]$_.DeviceName; cls = [string]$_.DeviceClass; provider = [string]$_.DriverProviderName; "
     "maker = [string]$_.Manufacturer; version = [string]$_.DriverVersion; "
     "date = $(if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } else { '' }); "
@@ -141,17 +144,47 @@ def parse_hardware(text: str) -> Hardware:
     return Hardware(**{k: str(data.get(k) or "").strip() for k in Hardware.__dataclass_fields__})
 
 
-def installed_drivers() -> list[Driver]:
-    return parse_drivers(run_powershell(DRIVERS_PS, timeout=120))
+class DriverList:
+    """Windows' list of drivers takes ~8 s to read and three places need it: read once, shared for a few minutes.
+    Two threads asking at the same time wait for one reading."""
+    MAX_AGE = 300
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._text, self._when = "", 0.0
+
+    def read(self, cancel=None) -> str:
+        with self._lock:
+            if not self._text or time.monotonic() - self._when > self.MAX_AGE:
+                self._text = run_powershell(DRIVERS_PS, timeout=120, cancel=cancel)
+                self._when = time.monotonic()
+            return self._text
+
+    def forget(self):
+        """Something may have changed (or the user asked to check again): the next question reads anew."""
+        with self._lock:
+            self._text = ""
 
 
-def hardware() -> Hardware:
-    return parse_hardware(run_powershell(HARDWARE_PS, timeout=60))
+DRIVER_LIST = DriverList()
 
 
-def windows_update_drivers() -> list[DriverUpdate]:
+def installed_drivers(cancel=None) -> list[Driver]:
+    return parse_drivers(DRIVER_LIST.read(cancel))
+
+
+def in_use_infs(cancel=None) -> set[str]:
+    """The .inf names (oemNN.inf) that devices are using right now."""
+    return {str(d["inf"]).strip().lower() for d in _json_list(DRIVER_LIST.read(cancel)) if d.get("inf")}
+
+
+def hardware(cancel=None) -> Hardware:
+    return parse_hardware(run_powershell(HARDWARE_PS, timeout=60, cancel=cancel))
+
+
+def windows_update_drivers(cancel=None) -> list[DriverUpdate]:
     """Driver updates Windows Update has for this PC. Needs the internet; only searches, never installs."""
-    return parse_updates(run_powershell(UPDATES_PS, timeout=300))
+    return parse_updates(run_powershell(UPDATES_PS, timeout=300, cancel=cancel))
 
 
 # ── matching and advice ─────────────────────────────────────────────────────────────────────────────────────────
@@ -246,18 +279,30 @@ def is_old(date: str, years: int = OLD_DRIVER_YEARS, now: float | None = None) -
 
 
 def scan_drivers(cancel, progress, check_updates: bool = True) -> dict:
-    progress(_("Czytam zainstalowane sterowniki…"))
-    out = {"drivers": installed_drivers(), "hardware": Hardware(), "updates": [], "update_error": None,
-           "checked": False}
-    try:
-        out["hardware"] = hardware()
-    except RuntimeError:
-        pass
-    if check_updates and not cancel.is_set():
-        progress(_("Pytam Windows Update o nowsze sterowniki… (zwykle do minuty, potrzebny internet)"))
+    """The drivers, the hardware and Windows Update – asked at the same time, none of them needs the others."""
+    out = {"drivers": [], "hardware": Hardware(), "updates": [], "update_error": None, "checked": False}
+
+    def about_hardware():
         try:
-            out["updates"] = windows_update_drivers()
+            out["hardware"] = hardware(cancel)
+        except Cancelled:
+            pass
+        except RuntimeError as exc:
+            report("reading the hardware details", exc)
+
+    def updates():
+        try:
+            out["updates"] = windows_update_drivers(cancel)
             out["checked"] = True
+        except Cancelled:
+            pass  # what is installed is known already – show that
         except RuntimeError as exc:
             out["update_error"] = str(exc)
+
+    progress(_("Czytam sterowniki i pytam Windows Update o nowsze… (zwykle do minuty, potrzebny internet)"))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = [pool.submit(about_hardware)] + ([pool.submit(updates)] if check_updates else [])
+        out["drivers"] = installed_drivers(cancel)
+        for job in jobs:
+            job.result()
     return out

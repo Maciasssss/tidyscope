@@ -26,6 +26,7 @@ USED_TIP = (_("Kiedy coś było naprawdę używane:\n"
 class DevTab(ScanTab):
     """Everything related to programming in one place: projects, Python packages, npm packages, runtimes and SDKs."""
     key, icon = "dev", "code"
+    remembers = True
     title = _("Programowanie")
     intro = _("Wszystko, co zostawia programowanie, w jednym miejscu: projekty (venv, node_modules, pliki "
               "budowania), pakiety Pythona, globalne pakiety Node.js i zainstalowane środowiska (Python, "
@@ -199,7 +200,7 @@ class DevTab(ScanTab):
             for label, values, data, checkable, keys in rows:
                 self.list.add(label, values, data, parent=g, checkable=checkable, keys=keys,
                               tags=("muted",) if data.get("risk") in ("careful", "protected") else ())
-        self.list.set_empty(_("Nic nie pasuje do wybranego filtra.") if cutoff else _("Nic nie znaleziono."))
+        self.list.set_empty(self.empty_text(_("Nic nie pasuje do wybranego filtra.") if cutoff else _("Nic nie znaleziono.")))
         info = []
         py = self.data.get("python")
         if py:

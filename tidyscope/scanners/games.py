@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..config import PROGRAMDATA
+from ..errorlog import report
 from ..utils import vdf
 
 
@@ -143,8 +144,8 @@ def all_launcher_games() -> list[Game]:
     for finder in (steam_games, epic_games, xbox_games):
         try:
             games += finder()
-        except Exception:  # noqa: BLE001 – one launcher's odd data must not hide the other games
-            pass
+        except Exception as exc:  # noqa: BLE001 – one launcher's odd data must not hide the other games
+            report(f"reading the games ({finder.__name__})", exc)
     return games
 
 

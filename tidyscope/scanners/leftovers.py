@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ..config import HOME, LOCAL, PROGRAMDATA, ROAMING, USER_FOLDERS
+from ..errorlog import report
 from ..i18n import _
 from ..models import CleanupItem, Mode, Risk
 from ..utils.fs import is_cloud_only, is_link
@@ -159,7 +160,8 @@ def start_menu_shortcuts() -> list[dict]:
         return []
     try:
         data = json.loads(run_powershell(SHORTCUTS_PS.format(dirs=quoted), timeout=90) or "[]")
-    except (RuntimeError, ValueError):
+    except (RuntimeError, ValueError) as exc:
+        report("reading the Start menu shortcuts", exc)
         return []
     return [d for d in (data if isinstance(data, list) else [data]) if isinstance(d, dict)]
 
@@ -268,6 +270,8 @@ def leftover_item(path: str, admin: bool, label: str, info: dict) -> CleanupItem
 def scan_leftovers(programs, games, cancel, progress, skip_paths=()) -> list[CleanupItem]:
     progress(_("Szukam pozostałości po odinstalowanych programach…"))
     known = collect_known(programs, games)
+    if cancel.is_set():  # the program list may be incomplete – don't guess what is left over
+        return []
     cutoff = time.time() - UNCHANGED_DAYS * 86400
 
     def check(candidate):

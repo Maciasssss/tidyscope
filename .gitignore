@@ -2,9 +2,16 @@
 # (the file names stay Polish so data from earlier versions keeps loading)
 dziennik_usuniec.txt
 odinstalowane_pakiety.txt
-ustawienia.json
+ustawienia*.json
+ustawienia*.tmp
+pamiec_pomiarow.json.tmp
+ostatni_skan.json.tmp
+odinstalowane_pakiety.txt.tmp
+bledy.log*
 ostatni_skan.json
 pamiec_pomiarow.json
+poprzednie_wyniki.json*
+TidyScope-ustawienia*.json
 
 # Build output - build_exe.bat recreates it
 TidyScope.exe

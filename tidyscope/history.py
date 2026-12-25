@@ -13,7 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import DELETE_LOG, PIP_RESTORE
+from .errorlog import report
 from .utils.format import human, parse_human
+from .utils.safe_file import write_text
 from .utils.winapi import current_sid, fixed_drives
 from .i18n import _
 
@@ -26,7 +28,7 @@ def _now() -> str:
 class LogEntry:
     when: str
     how: str      # KOSZ / TRWALE / POLECENIE / PRZYWRÓCONO / DOWIĄZANIE (Recycle Bin / permanent / command / restored / link)
-    status: str   # ok / NIEUDANE / CHRONIONE (ok / failed / protected)
+    status: str   # DeletionLog.OK / CZESCIOWO / NIEUDANE / PRZERWANE / CHRONIONE
     size: int
     path: str
 
@@ -35,6 +37,9 @@ class DeletionLog:
     """Deletion log: a text file, one tab-separated line = one event."""
     KOSZ, TRWALE, POLECENIE, PRZYWROCONO, DOWIAZANIE = "KOSZ", "TRWALE", "POLECENIE", "PRZYWRÓCONO", "DOWIĄZANIE"
     ODINSTALOWANO = "ODINSTALOWANO"
+    # statuses: done / deleted in part (size = the part that is gone) / failed / stopped by the user / protected
+    OK, CZESCIOWO, NIEUDANE, PRZERWANE, CHRONIONE = "ok", "CZĘŚCIOWO", "NIEUDANE", "PRZERWANE", "CHRONIONE"
+    FREED = (OK, CZESCIOWO)  # only these gave space back
 
     def __init__(self, path: Path = DELETE_LOG):
         self.path = Path(path)
@@ -46,8 +51,8 @@ class DeletionLog:
             with open(self.path, "a", encoding="utf-8") as log:
                 for e in entries:
                     log.write(f"{e.when}\t{e.how}\t{e.status}\t{human(e.size)}\t{e.path}\n")
-        except OSError:
-            pass
+        except OSError as exc:
+            report("writing the deletion log", exc)
 
     def record(self, how: str, items: list[tuple[str, int]], status: str = "ok") -> None:
         """Shortcut: the same kind of event for many (path, size) pairs."""
@@ -70,7 +75,7 @@ class DeletionLog:
         """How much was deleted in total: permanently, to the Recycle Bin (space comes back once emptied) and reclaimed by links."""
         out = {"permanent": 0, "bin": 0, "links": 0, "restored": 0}
         for e in self.entries():
-            if e.status != "ok":
+            if e.status not in self.FREED:
                 continue
             key = {self.TRWALE: "permanent", self.POLECENIE: "permanent", self.ODINSTALOWANO: "permanent",
                    self.KOSZ: "bin", self.DOWIAZANIE: "links", self.PRZYWROCONO: "restored"}.get(e.how)
@@ -107,6 +112,21 @@ class PackageLog:
         with open(self.path, "a", encoding="utf-8") as f:
             f.write(f"# {_now()} — {source}\n")
             f.writelines(f"{s}\n" for s in specs)
+
+    def withdraw(self, source: str, specs: list[str]) -> None:
+        """Takes packages off the newest list of this source – they turned out to be still installed."""
+        if not specs:
+            return
+        try:
+            lines = self.path.read_text(encoding="utf-8").splitlines()
+            start = max(i for i, line in enumerate(lines)
+                        if (m := self.HEADER.match(line)) and m.group(2).strip() == source)
+            end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("#")), len(lines))
+            kept = [line for line in lines[start + 1:end] if line.strip() not in specs]
+            block = [lines[start], *kept] if any(line.strip() for line in kept) else []
+            write_text(self.path, "".join(f"{line}\n" for line in [*lines[:start], *block, *lines[end:]]))
+        except (OSError, ValueError) as exc:
+            report("updating the package list", exc)
 
     def entries(self) -> list[PackageEntry]:
         out, current = [], None

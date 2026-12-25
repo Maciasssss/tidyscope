@@ -20,18 +20,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..config import WINDIR
+from ..errorlog import report
 from ..i18n import _
 from ..models import CleanupItem, Mode, Risk
 from ..utils.fs import dir_size
-from ..utils.proc import run_powershell
+from ..utils.proc import Cancelled
 from ..utils.winapi import is_admin
+from .drivers import in_use_infs, nvidia_version
 from .registry import cache_source
 
 REPOSITORY = WINDIR / "System32" / "DriverStore" / "FileRepository"
 INF_DIR = WINDIR / "INF"
 FOLDER = re.compile(r"^(?P<inf>.+?\.inf)_(?:amd64|x86|arm64|ia64)_[0-9a-f]+$", re.I)
 MIN_SIZE = 20 * 1024 ** 2  # smaller old versions aren't worth a row (and a decision) in the list
-IN_USE_PS = "(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.InfName }).InfName"
 
 KIND = {  # the .inf's Class → what the driver is for
     "display": _("karta graficzna"), "media": _("dźwięk"), "net": _("sieć"), "bluetooth": _("Bluetooth"),
@@ -147,11 +148,6 @@ def families(repository: Path = REPOSITORY) -> dict[str, list[DriverPackage]]:
     return {k: v for k, v in groups.items() if len(v) > 1}
 
 
-def in_use_infs() -> set[str]:
-    """oemNN.inf names that devices are using right now."""
-    return {line.strip().lower() for line in run_powershell(IN_USE_PS, timeout=120).splitlines() if line.strip()}
-
-
 def old_packages(in_use: set[str], cancel=None, repository: Path = REPOSITORY, inf_dir: Path = INF_DIR,
                  measure: bool = True) -> list[DriverPackage]:
     """Third-party versions no device uses, when a newer version of the same driver is in the store."""
@@ -182,8 +178,7 @@ def old_packages(in_use: set[str], cancel=None, repository: Path = REPOSITORY, i
 
 
 def friendly_version(pkg: DriverPackage) -> str:
-    from .drivers import nvidia_version  # NVIDIA's own numbering (566.36) is the one people know
-
+    # NVIDIA's own numbering (566.36) is the one people know
     nv = nvidia_version(pkg.version) if "nvidia" in pkg.provider.lower() and pkg.inf.startswith("nv_disp") else ""
     return f"{nv} ({pkg.version})" if nv else pkg.version
 
@@ -211,8 +206,11 @@ def old_driver_versions(cancel, progress):
         return
     progress(_("Szukam starych wersji sterowników…"))
     try:
-        in_use = in_use_infs()
-    except RuntimeError:
+        in_use = in_use_infs(cancel)
+    except Cancelled:
+        return
+    except RuntimeError as exc:
+        report("asking Windows which drivers are in use", exc)
         return  # without knowing what is in use nothing is listed
     if not in_use:
         return

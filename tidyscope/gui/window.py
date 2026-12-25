@@ -7,17 +7,19 @@ page; the controller's UI thread waits for the answer, just as it waited for a m
 from __future__ import annotations
 
 import ctypes
+import gc
 import itertools
 import os
 import queue
 import threading
-import traceback
 from ctypes import wintypes
 from pathlib import Path
 
-from ..config import APP_NAME, ICON_FILE
+from .. import errorlog
+from ..config import APP_NAME, ICON_FILE, RESULTS_FILE
 from ..i18n import _
 from .app import App
+from .results import ResultStore
 
 WEB_DIR = Path(__file__).with_name("web")
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
@@ -64,8 +66,8 @@ class WebBridge:
         if self.app is not None:
             try:
                 self.app.flush()  # the page should show the current state behind the question
-            except Exception:  # noqa: BLE001
-                traceback.print_exc()
+            except Exception as exc:  # noqa: BLE001
+                errorlog.report("refreshing the window", exc)
         did = next(self._ids)
         slot = [threading.Event(), None]
         self._answers[did] = slot
@@ -93,8 +95,8 @@ class WebBridge:
         import webview
         try:
             res = self.window.create_file_dialog(webview.FileDialog.FOLDER, directory=initial or "")
-        except Exception:  # noqa: BLE001
-            traceback.print_exc()
+        except Exception as exc:  # noqa: BLE001
+            errorlog.report("a window operation", exc)
             return None
         return (res[0] if isinstance(res, (list, tuple)) else res) or None
 
@@ -110,8 +112,17 @@ class WebBridge:
                 pass
         try:
             res = self.window.create_file_dialog(webview.FileDialog.OPEN, file_types=tuple(types))
-        except Exception:  # noqa: BLE001
-            traceback.print_exc()
+        except Exception as exc:  # noqa: BLE001
+            errorlog.report("a window operation", exc)
+            return None
+        return (res[0] if isinstance(res, (list, tuple)) else res) or None
+
+    def save_file(self, title: str, name: str) -> str | None:
+        import webview
+        try:
+            res = self.window.create_file_dialog(webview.FileDialog.SAVE, save_filename=name, file_types=("JSON (*.json)",))
+        except Exception as exc:  # noqa: BLE001
+            errorlog.report("a window operation", exc)
             return None
         return (res[0] if isinstance(res, (list, tuple)) else res) or None
 
@@ -163,7 +174,7 @@ class Api:
         self._app.post(self._app.set_language, code)
 
     def cancel(self):
-        self._app.cancel_event.set()
+        self._app.cancel()
 
     def protected(self):
         return self._app.call_sync(self._app.protected_lists)
@@ -173,6 +184,18 @@ class Api:
 
     def empty_bin(self):
         self._app.post(self._app.empty_bin)
+
+    def report(self):
+        return self._app.report_text()
+
+    def open_release(self):
+        self._app.post(self._app.open_release)
+
+    def export_settings(self):
+        self._app.post(self._app.export_settings)
+
+    def import_settings(self):
+        self._app.post(self._app.import_settings)
 
     def admin(self):
         self._app.post(self._app.relaunch_as_admin)
@@ -208,12 +231,18 @@ def webview2_available() -> bool:
         return True
 
 
+def before_exit() -> None:
+    """The window's library looks through every object several times while closing. After reading a whole drive there
+    are over a million of them, and the program stayed in memory for a dozen seconds – so they are set aside first."""
+    gc.freeze()
+
+
 def create(start_scan: bool = True):
     """Builds the window and the controller (not shown until webview.start). Returns (window, app, bridge)."""
     import webview
 
     bridge = WebBridge()
-    app = App(bridge, start_scan=start_scan)
+    app = App(bridge, start_scan=start_scan, results=ResultStore(RESULTS_FILE))
     bridge.app = app
     window = webview.create_window(
         _("{APP_NAME} — porządki na dysku").format(APP_NAME=APP_NAME), url=str(WEB_DIR / "index.html"),
@@ -224,8 +253,8 @@ def create(start_scan: bool = True):
     def on_shown():
         try:
             style_title_bar(bridge.hwnd())
-        except Exception:  # noqa: BLE001
-            traceback.print_exc()
+        except Exception as exc:  # noqa: BLE001
+            errorlog.report("a window operation", exc)
 
     def on_closing():
         question = app.close_question()
@@ -245,6 +274,7 @@ def create(start_scan: bool = True):
 
 def run() -> None:
     """Opens the window and returns when it is closed."""
+    errorlog.setup()
     try:
         import webview
     except ImportError:  # running from source without the package
@@ -261,3 +291,4 @@ def run() -> None:
     app.start()
     webview.start(gui="edgechromium", debug=bool(os.environ.get("TIDYSCOPE_DEVTOOLS")), private_mode=True,
                   icon=str(ICON_FILE) if ICON_FILE.exists() else None)
+    before_exit()

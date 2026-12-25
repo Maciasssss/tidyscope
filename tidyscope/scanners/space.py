@@ -4,13 +4,16 @@ from __future__ import annotations
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from ..utils.fs import is_cloud_only, is_link
+from ..errorlog import note
 from ..i18n import _
+from ..utils import mft
 from ..utils.format import number
+from ..utils.fs import is_cloud_only, is_link
+from ..utils.winapi import is_admin
 
 
 KNOWN_FOLDERS = {  # name (lower case) -> (what it is, what you can do)
-    "windows": (_("System Windows (rozmiar trochę zawyżony — część plików to dowiązania liczone kilka razy)."),
+    "windows": (_("System Windows (bez trybu administratora rozmiar jest trochę zawyżony — pliki widoczne w kilku miejscach liczą się kilka razy)."),
                 _("Nie usuwaj ręcznie. Miejsce odzyskasz w Ustawienia → System → Magazyn → Pliki tymczasowe.")),
     "winsxs": (_("Magazyn składników Windows (kopie plików systemowych)."),
                _("Nie usuwaj ręcznie — zmniejsza go Oczyszczanie dysku → „Oczyść pliki systemowe”.")),
@@ -111,7 +114,21 @@ def _walk_sizes(top: str, cancel, counter: list, progress):
 
 
 def scan_sizes(root: str, cancel, progress) -> dict:
-    """The size of every folder under root (like WizTree/WinDirStat). Top-level subfolders are measured in parallel."""
+    """The size of every folder under root. Two ways (Strategy): a whole drive in administrator mode is read from its
+    file table, like WizTree does; everything else – and whenever that fails – is walked folder by folder."""
+    if len(root) == 3 and root.endswith(":\\") and is_admin():
+        progress(_("Czytam spis plików dysku {drive}…").format(drive=root[:2]))
+        try:
+            result = mft.scan_drive(root, cancel, lambda done, total: progress(
+                _("Czytam spis plików dysku {drive}… {percent}%").format(drive=root[:2], percent=done * 100 // total)))
+            return {**result, "fast": True}
+        except mft.MftError as exc:
+            note(f"reading the file table of {root[:2]} (walking the folders instead)", exc)
+    return walk_sizes(root, cancel, progress)
+
+
+def walk_sizes(root: str, cancel, progress) -> dict:
+    """Asks Windows about every folder; the top-level ones are measured in parallel."""
     sizes, children, counter = {}, {}, [0]
     tops, total, count = [], 0, 0
     try:

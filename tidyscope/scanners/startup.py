@@ -20,9 +20,10 @@ import time
 from dataclasses import dataclass, field
 
 from ..config import NO_WINDOW, PROGRAMDATA, ROAMING, WINDIR
+from ..errorlog import report
 from ..i18n import _
 from ..settings import SETTINGS
-from ..utils.proc import run_powershell
+from ..utils.proc import Cancelled, run_powershell
 from ..utils.winapi import split_command_line
 
 RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -238,7 +239,7 @@ SHORTCUTS_AND_INFO_PS = (
     "[pscustomobject]@{{ path = $p; target = [string]$t; description = $d; company = $c }} }})")
 
 
-def describe(entries: list[StartupEntry]) -> None:
+def describe(entries: list[StartupEntry], cancel=None) -> None:
     """Fills in shortcut targets and the .exe descriptions (one PowerShell call for all entries)."""
     paths = [e.extra.get("file") if e.extra.get("file", "").lower().endswith(".lnk") else e.exe for e in entries]
     wanted = [p for p in paths if p]
@@ -246,8 +247,11 @@ def describe(entries: list[StartupEntry]) -> None:
         return
     quoted = ",".join("'" + p.replace("'", "''") + "'" for p in wanted)
     try:
-        data = json.loads(run_powershell(SHORTCUTS_AND_INFO_PS.format(paths=quoted), timeout=60) or "[]")
-    except (RuntimeError, ValueError):
+        data = json.loads(run_powershell(SHORTCUTS_AND_INFO_PS.format(paths=quoted), timeout=60, cancel=cancel) or "[]")
+    except Cancelled:
+        return
+    except (RuntimeError, ValueError) as exc:
+        report("reading the descriptions of startup programs", exc)
         return
     info = {d.get("path"): d for d in (data if isinstance(data, list) else [data]) if isinstance(d, dict)}
     for entry, path in zip(entries, paths):
@@ -294,10 +298,13 @@ def parse_tasks(data, user: str = "") -> list[StartupEntry]:
     return out
 
 
-def read_tasks() -> list[StartupEntry]:
+def read_tasks(cancel=None) -> list[StartupEntry]:
     try:
-        data = json.loads(run_powershell(TASKS_PS, timeout=90) or "[]")
-    except (RuntimeError, ValueError):
+        data = json.loads(run_powershell(TASKS_PS, timeout=90, cancel=cancel) or "[]")
+    except Cancelled:
+        return []
+    except (RuntimeError, ValueError) as exc:
+        report("reading the scheduled tasks", exc)
         return []
     return parse_tasks(data, os.environ.get("USERNAME", ""))
 
@@ -413,7 +420,7 @@ def scan_startup(cancel, progress) -> list[StartupEntry]:
     entries = read_entries()
     if not cancel.is_set():
         progress(_("Czytam zadania w tle i usługi…"))
-        entries += read_services() + read_tasks()
+        entries += read_services() + read_tasks(cancel)
     if not cancel.is_set():
-        describe(entries)
+        describe(entries, cancel)
     return entries

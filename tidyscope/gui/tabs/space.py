@@ -6,33 +6,51 @@ import os
 from ...i18n import _
 from ...safety import can_delete_manually
 from ...scanners.space import describe_path, scan_sizes
+from ...settings import SETTINGS
 from ...utils.format import human, number
 from ...utils.fs import is_cloud_only, is_link, show_in_explorer
 from .base import ScanTab, action, control
 
 
+LIST, MAP = "list", "map"
+MAP_TILES, MAP_INNER = 40, 14  # rectangles on the map, and inside each of them – more would be too small to see
+
+
 class SpaceTab(ScanTab):
     key, icon = "space", "space"
-    kind = "tree"
     title = _("Gdzie jest miejsce")
     intro = _("Które foldery zajmują najwięcej miejsca — jak w WizTree, ale z wyjaśnieniami. Rozwijaj foldery "
               "strzałką; pasek pokazuje, jaką część folderu wyżej zajmuje dany element. Przy znanych folderach "
-              "piszę, co to jest i jak bezpiecznie odzyskać z nich miejsce. Cały dysk liczy się ok. pół minuty.")
+              "piszę, co to jest i jak bezpiecznie odzyskać z nich miejsce. Widok „Mapa” rysuje to samo jako prostokąty: im "
+              "większy, tym więcej zajmuje. Cały dysk liczy się ok. pół minuty, a w trybie administratora kilka–kilkanaście "
+              "sekund (czytam wtedy spis plików wprost z dysku).")
     task_title = _("Liczę rozmiary folderów…")
     primary_action = "delete"
 
     def __init__(self, app):
         super().__init__(app)
         self.init_folder("space", os.environ.get("SystemDrive", "C:") + "\\")
+        self.values["view"] = SETTINGS.get("space_view", LIST)
         self.result = None
         self.items: dict[str, dict] = {}
         self.root_id = None
+        self.map_id = None  # the folder drawn on the map
         self.selected = None
         self.empty = _("Kliknij „Policz”, żeby zobaczyć, co zajmuje miejsce na dysku.")
         self._next = 0
 
+    @property
+    def kind(self):
+        return "map" if self.values["view"] == MAP and self.root_id else "tree"
+
     def controls(self):
-        return [self.folder_control("space"), control("button", "refresh", text=_("Policz"), primary=True)]
+        return [self.folder_control("space"), control("button", "refresh", text=_("Policz"), primary=True),
+                control("segments", "view", value=self.values["view"],
+                        options=[{"value": LIST, "label": _("Lista")}, {"value": MAP, "label": _("Mapa")}])]
+
+    def on_set(self, cid, value):
+        if cid == "view":
+            SETTINGS.set("space_view", value)
 
     def actions(self):
         return [action("explore_selected", _("Pokaż w Eksploratorze")),
@@ -44,6 +62,8 @@ class SpaceTab(ScanTab):
         return self.version, self.app.detailed
 
     def extra_view(self):
+        if self.kind == "map":
+            return {"map": self._map(), "selected": self.items.get(self.selected or "", {}).get("path")}
         return {"columns": [{"title": _("Folder / plik"), "align": "w", "width": 440},
                             {"title": _("Rozmiar"), "align": "e", "width": 100},
                             {"title": _("Udział"), "align": "e", "width": 75},
@@ -64,6 +84,43 @@ class SpaceTab(ScanTab):
                 out["rest"] = it["rest"]
         return out
 
+    # ── the map ──
+    def _map(self) -> dict:
+        """The folder on the map: its biggest parts, and inside each folder its own biggest parts."""
+        iid = self.map_id if self.map_id in self.items else self.root_id
+        item = self.items[iid]
+        if not item["loaded"]:
+            self._populate(iid)
+        crumbs, up = [], iid
+        while up:
+            crumbs.insert(0, {"id": up, "label": self.items[up]["label"]})
+            up = self.items[up]["parent"]
+        kids = sorted((k for k in item["kids"] if self.items[k]["size"] > 0), key=lambda k: -self.items[k]["size"])
+        tiles = [self._tile(k) for k in kids[:MAP_TILES]]
+        rest = item["size"] - sum(t["bytes"] for t in tiles)
+        return {"id": iid, "crumbs": crumbs, "size": human(item["size"]), "bytes": item["size"], "tiles": tiles,
+                "rest": {"label": _("pozostałe, mniejsze"), "bytes": rest, "size": human(rest)} if rest > 0 else None}
+
+    def _tile(self, iid) -> dict:
+        it, sizes = self.items[iid], self.result["sizes"]
+        subs = sorted(((sizes.get(d, [0])[0], d) for d in self.result["children"].get(it["path"], [])), reverse=True)
+        # a smaller folder isn't in self.items yet: its id says where to look for it (see _resolve)
+        kids = [{"id": f"{iid}|{d}", "label": os.path.basename(d), "bytes": size, "size": human(size), "path": d,
+                 "dir": True} for size, d in subs[:MAP_INNER] if size > 0]
+        return {"id": iid, "label": it["label"], "bytes": it["size"], "size": human(it["size"]), "path": it["path"],
+                "dir": it["dir"], "expandable": it["expandable"], "info": it["info"], "kids": kids}
+
+    def _resolve(self, iid: str) -> str | None:
+        """The id of an item; a folder drawn inside another one on the map is loaded now ("parent's id|path")."""
+        if iid in self.items:
+            return iid
+        parent, _sep, path = (iid or "").partition("|")
+        if parent not in self.items or path not in self.result["children"].get(self.items[parent]["path"], ()):
+            return None
+        if not self.items[parent]["loaded"]:
+            self._populate(parent)
+        return next((k for k in self.items[parent]["kids"] if self.items[k]["path"] == path), None)
+
     # ── scanning ──
     def scan_params(self):
         root = self.folder_value("space")
@@ -71,8 +128,11 @@ class SpaceTab(ScanTab):
 
     def before_scan(self):
         self.items.clear()
-        self.root_id = self.selected = None
-        self.empty = _("Liczę… cały dysk to zwykle ok. pół minuty.")
+        self.root_id = self.map_id = self.selected = None
+        self.show_empty(_("Liczę… cały dysk to zwykle ok. pół minuty."))
+
+    def show_empty(self, text):
+        self.empty = text
         self.touch()
 
     def scan(self, p, cancel, progress):
@@ -86,11 +146,14 @@ class SpaceTab(ScanTab):
         size, files = result["sizes"].get(root, [0, 0])
         self.root_id = self._insert(root, size, files, True, size, label=root)
         self.items[self.root_id]["open"] = True
+        self.map_id = self.root_id
         self._populate(self.root_id)
         self.selected = self.root_id
         self.touch()
         self.app.set_status(_("Policzono {root}: {size} w {files} plikach.").format(root=root, size=human(size),
-                                                                                  files=number(files)))
+                                                                                  files=number(files)) +
+                            (" " + _("Odczytano wprost ze spisu plików dysku; plik widoczny w kilku miejscach liczę raz.")
+                             if result.get("fast") else ""))
 
     def _insert(self, path, size, files, is_dir, parent_size, label=None):
         share = size / parent_size if parent_size else 0
@@ -132,6 +195,12 @@ class SpaceTab(ScanTab):
 
     # ── window actions ──
     def handle(self, name, data):
+        if name == "map_go":  # step into a folder on the map, or back up
+            iid = self._resolve(data["id"])
+            if iid and self.items[iid]["dir"]:
+                self.map_id = self.selected = iid
+                self.touch()
+            return
         if name == "open":
             item = self.items.get(data["id"])
             if item:
@@ -143,6 +212,7 @@ class SpaceTab(ScanTab):
         super().handle(name, data)
 
     def details(self, iid):
+        iid = self._resolve(iid)
         item = self.items.get(iid)
         if not item:
             return {"lines": []}
@@ -185,10 +255,16 @@ class SpaceTab(ScanTab):
         parent = item["parent"]
         if parent:
             self.items[parent]["kids"].remove(iid)
+            siblings = self.result["children"].get(self.items[parent]["path"], [])
+            if item["path"] in siblings:
+                siblings.remove(item["path"])
+        if self.map_id == iid:
+            self.map_id = parent
         self.items.pop(iid, None)
         self.selected = parent
         while parent:  # subtract the size from every folder above
             up = self.items[parent]
             up["size"] = max(0, up["size"] - item["size"])
+            self.result["sizes"].get(up["path"], [0])[0] = up["size"]
             parent = up["parent"]
         self.touch()

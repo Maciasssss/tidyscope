@@ -43,6 +43,22 @@ def ui_strings() -> dict:
         "runAdmin": _("Uruchom jako administrator"),
         "runAdminTip": _("Uruchamia program ponownie z uprawnieniami administratora — wtedy da się "
                          "wyczyścić też pliki tymczasowe Windows. Windows zapyta o zgodę."),
+        "mapUp": _("Folder wyżej"),
+        "mapHint": _("Kliknij, żeby zobaczyć szczegóły; kliknij dwukrotnie, żeby wejść głębiej."),
+        "mapOther": _("pliki i mniejsze foldery"),
+        "mapEmpty": _("Ten folder jest pusty."),
+        "checkUpdates": _("Sprawdzaj nowe wersje"),
+        "checkUpdatesTip": _("Raz dziennie pyta GitHub o numer najnowszej wersji TidyScope i tylko Cię powiadamia — "
+                             "niczego nie pobiera i nie wysyła żadnych danych o Tobie ani komputerze."),
+        "settingsCopy": _("Kopia ustawień"),
+        "exportSettings": _("Zapisz…"),
+        "importSettings": _("Wczytaj…"),
+        "settingsCopyTip": _("Zapisuje do pliku ustawienia i listę „Chronione…” — na wypadek ponownej instalacji Windows "
+                             "albo dla drugiego komputera. Wczytanie nigdy niczego nie usuwa z listy chronionych."),
+        "copyReport": _("Kopiuj raport"),
+        "copyReportTip": _("Kopiuje do schowka wersję programu, wersję Windows i ostatnie błędy (bez Twojej nazwy użytkownika). "
+                           "Możesz go wkleić, zgłaszając problem na GitHubie. Nic nie jest wysyłane automatycznie."),
+        "reportCopied": _("Raport skopiowany. Przejrzyj go, zanim komuś wyślesz."),
         "cancel": _("Przerwij"),
         "scanAll": _("Skanuj wszystko"),
         # lists

@@ -7,6 +7,9 @@ TEXTS: dict[str, str] = {
     "Zapisuję listę pakietów: {value}": "Saving the package list: {value}",
     "Przenoszę do Kosza: {i}/{count}": "Moving to the Recycle Bin: {i}/{count}",
     "Usuwam: {n}/{count}   {p}": "Deleting: {n}/{count}   {p}",
+    "kod błędu {code}": "error code {code}",
+    "Kończę: {name} — tego nie można bezpiecznie uciąć w połowie. Następnych już nie uruchomię.":
+        "Finishing: {name} — this can't be safely cut off halfway. I won't start the next ones.",
     "Sprawdzam: {folder}": "Checking: {folder}",
     "Uruchamiam: {join}": "Running: {join}",
     "Odinstalowuję {count} pakietów Pythona…": "Uninstalling {count} Python package(s)…",
@@ -92,6 +95,7 @@ PLURALS: dict[str, tuple[str, str]] = {
     "kopię": ("copy", "copies"),
     "grupa": ("group", "groups"),
     "pakiet": ("package", "packages"),
+    "plik": ("file", "files"),
     "rok": ("year", "years"),
     "urządzenie": ("device", "devices"),
     "program": ("program", "programs"),

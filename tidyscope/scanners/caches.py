@@ -14,18 +14,6 @@ from .registry import cache_source
 from ..i18n import _
 
 
-def browser_cache_dirs(user_data: Path) -> list[Path]:
-    out = []
-    try:
-        for profile in user_data.iterdir():
-            for sub in ("Cache", "Code Cache", "GPUCache"):
-                if (profile / sub).is_dir():
-                    out.append(profile / sub)
-    except OSError:
-        pass
-    return out
-
-
 def cache_locations():
     """Folders whose CONTENTS programs will recreate themselves."""
     redownload = _("Następnym razem trzeba będzie pobrać to ponownie (potrzebny internet, chwilę dłużej).")
@@ -70,12 +58,11 @@ def cache_locations():
         loc(_("Raporty błędów Windows"), [LOCAL / "Microsoft" / "Windows" / "WER",
                                        PROGRAMDATA / "Microsoft" / "Windows" / "WER" / "ReportArchive"],
             _("Archiwum raportów o awariach."), _("Nic — Windows już je wysłał albo nie są potrzebne.")),
-        loc(_("Cache przeglądarki Chrome"), browser_cache_dirs(LOCAL / "Google" / "Chrome" / "User Data"),
-            _("Zapisane kawałki stron internetowych."),
-            _("Strony załadują się raz trochę wolniej. Hasła, historia i zakładki ZOSTAJĄ. Najlepiej zamknij Chrome.")),
-        loc(_("Cache przeglądarki Edge"), browser_cache_dirs(LOCAL / "Microsoft" / "Edge" / "User Data"),
-            _("Zapisane kawałki stron internetowych."),
-            _("Strony załadują się raz trochę wolniej. Hasła, historia i zakładki ZOSTAJĄ. Najlepiej zamknij Edge.")),
+        loc(_("Miniatury i ikony Windows"), [LOCAL / "Microsoft" / "Windows" / "Explorer"],
+            _("Małe podglądy zdjęć, filmów i ikony, które Eksplorator zapisuje, żeby szybciej pokazywać foldery."),
+            _("Eksplorator utworzy je od nowa — foldery ze zdjęciami otworzą się raz trochę wolniej. Część miejsca "
+              "zwolni się dopiero po ponownym zalogowaniu do Windows."),
+            meta={"only": ("thumbcache_*.db", "iconcache_*.db")}),
     ]
 
 
@@ -85,8 +72,8 @@ def _measure(item: loc, cancel, progress):
     if not existing or cancel.is_set():
         return None
     progress(_("Liczę: {name}…").format(name=item.name))
-    if item.min_age:
-        size = sum(sz for p in existing for _path, sz in old_children(p, item.min_age, cancel))
+    if item.min_age or item.meta.get("only"):
+        size = sum(sz for p in existing for _path, sz in old_children(p, item.min_age, cancel, item.meta.get("only")))
     else:
         size = sum(dir_size(p, cancel) for p in existing)
     used = item.last_used

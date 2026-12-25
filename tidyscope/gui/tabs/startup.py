@@ -121,6 +121,7 @@ def advice(e: startup.StartupEntry) -> str:
 
 class StartupTab(ScanTab):
     key, icon = "startup", "startup"
+    remembers = True
     title = _("Autostart")
     intro = _("Programy, zadania w tle i usługi, które uruchamiają się same — każde wydłuża start "
               "komputera i zajmuje pamięć, nawet gdy z niego nie korzystasz. Wyłączenie niczego nie usuwa: "
@@ -147,7 +148,7 @@ class StartupTab(ScanTab):
         return [action("enable", _("Włącz zaznaczone")), action("disable", _("Wyłącz zaznaczone"), primary=True)]
 
     def on_show(self):
-        if not self.scanned and not self.app.busy:
+        if not (self.scanned or self.partial or self.app.busy):
             self.refresh()  # first visit: check right away (reading only, nothing is changed)
 
     def scan(self, _params, cancel, progress):
@@ -187,7 +188,7 @@ class StartupTab(ScanTab):
                 self.list.add(label, (status, last_text(e, last), e.command, self.where(e)), data, parent=g,
                               checkable=not locked,
                               keys=(label.lower(), status.lower(), last, e.command.lower(), e.source))
-        self.list.set_empty(_("Nic nie startuje razem z Windows."))
+        self.list.set_empty(self.empty_text(_("Nic nie startuje razem z Windows.")))
 
     @staticmethod
     def where(e: startup.StartupEntry) -> str:

@@ -30,6 +30,9 @@ def deletion_question(rows: list[dict], recycle: bool, admin: bool, hidden: int 
     if any(r.get("mode") == Mode.UNINSTALL and not r.get("uninstall_url") for r in rows):
         how.append(_("Uruchomię deinstalatory programów — każdy może pokazać własne okno i zapytać o potwierdzenie. "
                      "Programów nie da się przywrócić z Kosza (trzeba je zainstalować ponownie)."))
+    silent = [r["title"] for r in rows if r.get("mode") == Mode.UNINSTALL and r.get("silent")]
+    if silent:
+        how.append(_("UWAGA: te deinstalatory nie pytają o nic — zaczną usuwać od razu: ") + ", ".join(silent[:6]))
     launchers = sorted({r.get("source") or "?" for r in rows if r.get("uninstall_url")})
     if launchers:
         how.append(_("Gry przekażę do odinstalowania aplikacji {names} — odinstalujesz je w jej oknie (zapyta o "
@@ -69,11 +72,29 @@ def deletion_report(res) -> str:
     """What happened – shown after the deletion (res: deletion.DeletionReport)."""
     failed = len(res.failed)
     if res.to_bin:
-        text = _("Przeniesiono do Kosza. Miejsce zwolni się po opróżnieniu Kosza.")
+        text = _("Przeniesiono do Kosza. Miejsce zwolni się po opróżnieniu Kosza.")  # to_bin: at least one item is there
     elif res.handed_over and not res.freed:
         text = _("Przekazano do odinstalowania — dokończ w oknie aplikacji.")
     else:
         text = _("Gotowe. Zwolniono {size}.").format(size=human(res.freed))
+    if res.cancelled:
+        text = _("Przerwano na Twoją prośbę.") + " " + text
+        if res.not_started:
+            text += _("\n\nNie zacząłem usuwać: {count} {word}.").format(count=res.not_started, word=plural(
+                res.not_started, 'element', 'elementy', 'elementów'))
+        if res.interrupted:
+            text += _("\n\nPrzerwane w połowie: ") + ", ".join(shorten(str(p), 90) for p in res.interrupted[:5])
+    if res.left_running:
+        text += _("\n\nPrzestałem czekać, ale te deinstalatory nadal działają — dokończ albo anuluj w ich oknie: ") + \
+            ", ".join(res.left_running[:6])
+    if res.no_copy:
+        text += _("\n\nZostawiłem {count} {word}, bo kopia, która miała zostać, zniknęła albo się zmieniła:\n").format(
+            count=len(res.no_copy), word=plural(len(res.no_copy), 'plik', 'pliki', 'plików')) + "\n".join(res.no_copy[:5])
+    if res.now_needed:
+        text += _("\n\nZostawiłem {count} {word}, bo od czasu szukania coś się w nich zmieniło (folder nie jest już "
+                  "pusty albo skrót znów działa):\n").format(
+            count=len(res.now_needed), word=plural(len(res.now_needed), 'element', 'elementy', 'elementów')) + \
+            "\n".join(res.now_needed[:5])
     if res.handed_over:
         text += _("\n\nPrzekazano do odinstalowania (dokończ w oknie aplikacji; miejsce zwolni się, gdy ona "
                   "skończy): ") + ", ".join(f"{name} ({src})" for name, src in res.handed_over[:6])

@@ -114,7 +114,7 @@ class HonestUninstallTest(TempDirTest):
         report = DeletionReport()
         ctx = DeletionContext(self.cancel, self.progress, SafetyPolicy(FakeSettings()), log,
                               PackageLog(self.tmp / "p.txt"), report)
-        with mock.patch.object(UninstallStrategy, "_run", staticmethod(lambda _cmd: code)), \
+        with mock.patch.object(UninstallStrategy, "_run", staticmethod(lambda _cmd, _cancel: code)), \
                 mock.patch("os.startfile", create=True) as startfile:
             UninstallStrategy().run(items, ctx)
         return report, log.entries(), startfile

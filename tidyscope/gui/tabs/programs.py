@@ -53,6 +53,7 @@ def last_used_text(item_or_row) -> str:
 
 class ProgramsTab(ScanTab):
     key, icon = "programs", "apps"
+    remembers = True
     title = _("Programy i gry")
     intro = _("Zainstalowane programy i gry (Steam, Epic Games, Xbox, Battle.net i inne) z rozmiarem i datą "
               "ostatniego użycia. Odinstalowanie uruchamia własny deinstalator programu albo aplikację, z "
@@ -116,6 +117,8 @@ class ProgramsTab(ScanTab):
         return not days or unused(item, days)
 
     def render(self):
+        if not self.scanned:
+            return  # still showing the previous results
         days = self.FILTERS.get(self.values["filter"])
         self.list.clear()
         for group, title, is_open in GROUPS:
@@ -142,7 +145,7 @@ class ProgramsTab(ScanTab):
                               checkable=item.meta.get("checkable", True) and not needs_admin,
                               tags=("muted",) if item.risk == Risk.CAREFUL else (),
                               keys=(item.name.lower(), item.size, item.last_used or 0, installed, who.lower()))
-        self.list.set_empty(_("Nic nie pasuje do wybranego filtra.") if days else _("Nie znaleziono programów."))
+        self.list.set_empty(self.empty_text(_("Nic nie pasuje do wybranego filtra.") if days else _("Nie znaleziono programów.")))
 
     def candidates(self) -> list:
         """(risk, size) of programs and games not used for half a year – for the Summary."""

@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from ..config import HOME, LOCAL, PROGRAMDATA
+from ..errorlog import report
 from ..i18n import _
 from ..models import CleanupItem as loc
 from ..models import Mode, Risk
@@ -36,7 +37,8 @@ def steam_library_folders() -> list[Path]:
     try:
         root = steam_root()
         return steam_libraries(root) if root else []
-    except Exception:  # noqa: BLE001 – unusual Steam data must not break the cache scan
+    except Exception as exc:  # noqa: BLE001 – unusual Steam data must not break the cache scan
+        report("reading the Steam libraries", exc)
         return []
 
 

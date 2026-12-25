@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from ..config import WINDIR
+from ..errorlog import report
 from ..i18n import _
 from ..models import CleanupItem, Mode, Risk
 from ..utils.fs import dir_size
@@ -34,12 +35,18 @@ class InstalledProgram:
     uninstall: str        # uninstaller command
     icon_exe: str         # the program's main .exe (from DisplayIcon), if there is one
     key: str
+    silent: bool = False  # the uninstaller starts removing at once, without asking
+
+
+SILENT_SWITCH = re.compile(r"(?:^|\s)(?:/S|/silent|/verysilent|/quiet|/qn|/q|--silent|--quiet|-silent)(?=\s|$)", re.I)
 
 
 def parse_program(values: dict, key: str = "") -> InstalledProgram | None:
     """Registry entry → program. None for updates, system components and entries without an uninstaller."""
     name = str(values.get("DisplayName") or "").strip()
-    uninstall = str(values.get("QuietUninstallString") or values.get("UninstallString") or "").strip()
+    # the normal uninstaller, which asks before removing; the quiet one only when the program has no other
+    asks = str(values.get("UninstallString") or "").strip()
+    uninstall = asks or str(values.get("QuietUninstallString") or "").strip()
     if not name or not uninstall or values.get("SystemComponent") == 1 or values.get("ParentKeyName") \
             or str(values.get("ReleaseType", "")).lower() in ("update", "hotfix", "security update"):
         return None
@@ -57,7 +64,8 @@ def parse_program(values: dict, key: str = "") -> InstalledProgram | None:
     size = values.get("EstimatedSize")
     return InstalledProgram(name, str(values.get("DisplayVersion") or ""), str(values.get("Publisher") or ""),
                             installed, int(size) * 1024 if isinstance(size, int) else 0,
-                            str(values.get("InstallLocation") or "").strip().strip('"'), uninstall, icon_exe, key)
+                            str(values.get("InstallLocation") or "").strip().strip('"'), uninstall, icon_exe, key,
+                            silent=not asks or bool(SILENT_SWITCH.search(uninstall)))
 
 
 def read_registry() -> list[InstalledProgram]:
@@ -210,14 +218,18 @@ def program_item(p: InstalledProgram, size: int, usage: tuple[float, str]) -> Cl
     else:
         what = _("Program ({publisher}).").format(publisher=p.publisher) if p.publisher else _("Program.")
         effect = ""
-    effect += "" if game else _("Program zostanie odinstalowany jego własnym deinstalatorem (to on zapyta o "
-                                "potwierdzenie).")
+    if p.silent:
+        effect = effect if needed else ""
+        effect += _("UWAGA: ten deinstalator nie pyta o potwierdzenie — zacznie usuwać od razu, gdy klikniesz „Tak” w "
+                    "TidyScope.")
+    elif not game:
+        effect += _("Program zostanie odinstalowany jego własnym deinstalatorem (to on zapyta o potwierdzenie).")
     return CleanupItem(
         p.name, [p.location] if p.location else [], what, effect.strip(),
         _("Zainstaluj ponownie ze strony producenta albo ze sklepu Microsoft Store."),
         risk=Risk.CAREFUL if needed else Risk.CHECK, mode=Mode.UNINSTALL, size=size,
         last_used=usage[0] or None, title=f"{_('Gra') if game else _('Program')}: {p.name}",
-        meta={"uninstall": p.uninstall, "installed": p.installed, "publisher": p.publisher, "version": p.version,
+        meta={"uninstall": p.uninstall, "silent": p.silent, "installed": p.installed, "publisher": p.publisher, "version": p.version,
               "group": GROUP_NEEDED if needed else GROUP_GAME if game else GROUP_PROGRAM,
               "usage_source": usage[1], "facts": _facts(p)})
 
@@ -292,6 +304,6 @@ def scan_programs(cancel, progress) -> list[CleanupItem]:
             items += [i for i in pool.map(from_launcher, launcher_games) if i]
         try:
             items += leftovers.result()
-        except Exception:  # noqa: BLE001 – the leftovers are an extra; the program list must still appear
-            pass
+        except Exception as exc:  # noqa: BLE001 – the leftovers are an extra; the program list must still appear
+            report("looking for leftovers of uninstalled programs", exc)
     return items

@@ -11,12 +11,14 @@ import base64
 import io
 import os
 import re
+import time
 
-from ...config import IMAGE_EXTS
+from ...config import ERROR_LOG, IMAGE_EXTS
 from ...i18n import _, plural
 from ...settings import SETTINGS
-from ...utils.format import human
+from ...utils.format import fmt_age, human
 from ...utils.fs import show_in_explorer
+from ...utils.proc import Cancelled
 from ..listmodel import TECH, ListModel, default_details
 
 try:  # photo previews next to the details – optional
@@ -33,6 +35,9 @@ def control(kind: str, cid: str, **kw) -> dict:
 def action(aid: str, text: str, primary: bool = False, tip: str = "") -> dict:
     """A button next to the selection summary at the bottom of a list."""
     return {"id": aid, "text": text, "primary": primary, "tip": tip}
+
+
+FAILED_TEXT = _("Nie udało się tego sprawdzić — wystąpił błąd. Szczegóły są w pliku {name}.").format(name=ERROR_LOG.name)
 
 
 class Tab:
@@ -109,12 +114,28 @@ class Tab:
             return [("title", d.get("title", ""))]
         return default_details(d)
 
+    @staticmethod
+    def stale_lines(d: dict) -> list:
+        """A row remembered from the previous scan holds only its descriptions."""
+        if not (d.get("what") or d.get("status") or d.get("risk")):
+            return [("title", d.get("title", ""))]
+        lines = default_details(d)
+        if d.get("status"):
+            lines.append((_("Stan"), d["status"]))
+        if d.get("advice"):
+            lines.append((_("Co zrobić"), d["advice"]))
+        if d.get("last_used"):
+            lines.insert(1, (_("Ostatnio używane"), fmt_age(d["last_used"])))
+        lines.append((_("Uwaga"), _("To wynik z poprzedniego skanu — zaznaczysz go, gdy lista się odświeży.")))
+        return lines
+
     def details(self, iid: str) -> dict:
         d = self.list.rows.get(iid) if self.list is not None else None
         if not d:
             return {"lines": []}
         self.list.selected = iid
-        lines = [{"label": label, "text": str(text)} for label, text, *kind in self.details_lines(d, iid)
+        source = self.stale_lines(d) if d.get("stale") else self.details_lines(d, iid)
+        lines = [{"label": label, "text": str(text)} for label, text, *kind in source
                  if not (kind and kind[0] == TECH and not self.app.detailed)]
         out = {"lines": lines, "path": (d.get("paths") or [""])[0], "risk": d.get("risk")}
         if self.list.preview:
@@ -209,6 +230,9 @@ class ScanTab(Tab):
     """A tab that scans in the background and shows the results in a list (self.list)."""
     task_title = _("Szukam…")     # status bar text while working
     waiting_text = _("Szukam…")   # empty-list text while working
+    remembers = False             # show the previous results at once at the next start (see gui/results.py)
+    previous: float | None = None  # when the remembered rows on the list were found
+    partial = False               # the last scan was stopped, so the results are incomplete
 
     def refresh(self):
         params = self.scan_params()
@@ -219,7 +243,43 @@ class ScanTab(Tab):
             return
         self.before_scan()
         cancel, progress = self.app.cancel_event, self.app.progress
-        self.app.run_task(self.task_title, lambda: self.scan(params, cancel, progress), self.show)
+        self.app.run_task(self.task_title, lambda: self.scan(params, cancel, progress), self.finish_scan,
+                          failed=self.scan_failed)
+
+    def finish_scan(self, result):
+        """Shows the results; after “Stop” it must never look as if everything had been checked."""
+        self.partial = self.app.cancel_event.is_set()
+        self.show(result)
+        if self.partial:
+            self.app.set_status(_("Przerwano — pokazuję to, co zdążyłem znaleźć."))
+        elif self.remembers:
+            self.app.remember(self.key, self.list.dump())
+        if self.list is not None and self.list.stale:
+            self.list.set_note(self.previous_note(_("odświeżanie przerwano, więc nie da się ich zaznaczyć")))
+
+    # ── the previous scan ──
+    def show_previous(self, when: float, rows: list):
+        self.previous = when
+        self.list.load(rows)
+        self.list.set_note(self.previous_note(_("zaznaczysz je po odświeżeniu")))
+
+    def previous_note(self, text: str) -> str:
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(self.previous or 0))
+        return _("Wyniki z poprzedniego skanu ({when}) — {text}.").format(when=when, text=text)
+
+    def scan_failed(self, exc):
+        """No results at all – stopped too early, or an unexpected error: say so where they would have been."""
+        self.partial = isinstance(exc, Cancelled)
+        if self.list is not None and self.list.stale:
+            self.list.set_note(self.previous_note(_("nie udało się ich odświeżyć, więc nie da się ich zaznaczyć")))
+        self.show_empty(self.empty_text(FAILED_TEXT))
+
+    def show_empty(self, text: str):
+        self.list.set_empty(text)
+
+    def empty_text(self, text: str) -> str:
+        """What an empty list says: `text`, unless the scan was stopped halfway."""
+        return _("Przerwano przed końcem — tu może jeszcze coś być. Uruchom szukanie jeszcze raz.") if self.partial else text
 
     def do_refresh(self):
         self.refresh()
@@ -230,7 +290,10 @@ class ScanTab(Tab):
         return {}
 
     def before_scan(self) -> None:
-        self.list.clear()
+        if self.list.stale:  # the previous results stay on the screen until the new ones arrive
+            self.list.set_note(self.previous_note(_("odświeżam… za chwilę będzie można je zaznaczać")))
+        else:
+            self.list.clear()
         self.list.set_empty(self.waiting_text)
 
     def scan(self, params, cancel, progress):

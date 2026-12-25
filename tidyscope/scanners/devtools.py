@@ -197,7 +197,7 @@ def conda_items(cancel, progress):
     yield loc(_("Cache pakietów Conda"), [pkgs], _("Pobrane archiwa i pakiety Conda (rozmiar to górna granica)."),
               _("conda usunie tylko to, czego nie używa żadne środowisko (polecenie: conda clean --all)."),
               _("Pobierze się przy następnej instalacji."), mode="command", command=[exe, "clean", "--all", "-y"],
-              size=size, estimate=True)
+              size=size, estimate=True, meta={"stoppable": True})
 
 
 def parse_docker_size(text: str) -> int:
@@ -233,8 +233,10 @@ def docker_items(cancel, progress):
     if reclaim.get("Build Cache"):
         yield loc(_("Cache budowania Docker"), [], _("Warstwy pośrednie zapisane podczas budowania obrazów (docker build)."),
                   _("Następne budowanie obrazów potrwa dłużej.") + note, _("Odtworzy się przy następnym docker build."),
-                  mode="command", command=[exe, "builder", "prune", "-f"], size=reclaim["Build Cache"])
+                  mode="command", command=[exe, "builder", "prune", "-f"], size=reclaim["Build Cache"],
+                  meta={"stoppable": True})
     if reclaim.get("Images"):
         yield loc(_("Nieużywane obrazy Docker"), [], _("Obrazy, z których nie korzysta żaden kontener."),
                   _("Trzeba będzie je ponownie pobrać (docker pull) albo zbudować.") + note, _("docker pull <nazwa obrazu>"),
-                  risk="check", mode="command", command=[exe, "image", "prune", "-a", "-f"], size=reclaim["Images"])
+                  risk="check", mode="command", command=[exe, "image", "prune", "-a", "-f"], size=reclaim["Images"],
+                  meta={"stoppable": True})

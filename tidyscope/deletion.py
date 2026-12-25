@@ -12,62 +12,84 @@ from __future__ import annotations
 import ctypes
 import datetime as dt
 import os
+import re
 import shutil
 import stat
 import subprocess
-import sys
 import threading
+import time
 from abc import ABC, abstractmethod
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .config import NO_WINDOW
-from .history import DELETION_LOG, PACKAGE_LOG, DeletionLog, LogEntry, PackageLog
+from .history import DELETION_LOG, PACKAGE_LOG, DeletionLog, PackageLog
 from .models import CleanupItem, Mode
-from .safety import SafetyPolicy
-from .utils.fs import dir_size, disk_free, old_children
-from .utils.proc import run_python
+from .safety import SafetyPolicy, copy_survives, still_unneeded
+from .utils.fs import dir_size, disk_free, is_link, is_link_path, old_children, tree_stats
+from .utils.proc import Cancelled, run_command, run_python
 from .utils.winapi import send_to_recycle_bin, split_command_line
 from .i18n import _
 
 
 # ── file operations ────────────────────────────────────────────────────────────
-def _retry_writable(func, path, _exc):
+def _force(func, path) -> None:
+    """func(path); a read-only file is made writable and tried again. A file in use is simply left."""
     try:
-        os.chmod(path, stat.S_IWRITE)
         func(path)
-    except OSError:
-        pass  # file in use – skip it
-
-
-def remove_permanent(path: str) -> None:
-    try:
-        if os.path.islink(path) or (hasattr(os.path, "isjunction") and os.path.isjunction(path)):
-            try:
-                os.unlink(path)
-            except OSError:
-                os.rmdir(path)
-        elif os.path.isdir(path):
-            if sys.version_info >= (3, 12):
-                shutil.rmtree(path, onexc=_retry_writable)
-            else:
-                shutil.rmtree(path, onerror=_retry_writable)
-        else:
-            try:
-                os.remove(path)
-            except PermissionError:
-                os.chmod(path, stat.S_IWRITE)
-                os.remove(path)
+    except PermissionError:
+        try:
+            os.chmod(path, stat.S_IWRITE)
+            func(path)
+        except OSError:
+            pass
     except OSError:
         pass
 
 
-def backup_venv_packages(python: str, folder: str):
+def _remove_link(path: str) -> None:
+    """Removes a symbolic link or a junction itself – never what it points to."""
+    try:
+        os.unlink(path)
+    except OSError:
+        _force(os.rmdir, path)
+
+
+def _remove_tree(folder: str, cancel: threading.Event | None) -> None:
+    """Like shutil.rmtree, but “Stop” works in the middle of a big folder. Links are removed, never entered."""
+    try:
+        with os.scandir(folder) as it:
+            entries = list(it)
+    except OSError:
+        return
+    for e in entries:
+        if cancel is not None and cancel.is_set():
+            return
+        if is_link(e):
+            _remove_link(e.path)
+        elif e.is_dir(follow_symlinks=False):
+            _remove_tree(e.path, cancel)
+        else:
+            _force(os.remove, e.path)
+    _force(os.rmdir, folder)
+
+
+def remove_permanent(path: str, cancel: threading.Event | None = None) -> None:
+    if is_link_path(path):
+        _remove_link(path)
+    elif os.path.isdir(path):
+        _remove_tree(path, cancel)
+    else:
+        _force(os.remove, path)
+
+
+def backup_venv_packages(python: str, folder: str, cancel: threading.Event | None = None):
     """Before deleting a venv, saves the list of its packages so it can be recreated."""
     if not os.path.isfile(python):
         return None
     try:
-        r = run_python(python, ["-m", "pip", "freeze"], timeout=180)
-    except (OSError, subprocess.SubprocessError):
+        r = run_python(python, ["-m", "pip", "freeze"], 180, cancel)
+    except (OSError, subprocess.SubprocessError, Cancelled):
         return None
     if r.returncode != 0 or not r.stdout.strip():
         return None
@@ -84,7 +106,7 @@ def backup_venv_packages(python: str, folder: str):
 # ── result and context ─────────────────────────────────────────────────────────
 @dataclass
 class DeletionReport:
-    count: int = 0
+    count: int = 0                                 # really gone (checked afterwards)
     failed: list = field(default_factory=list)     # could not be deleted (in use, no permission)
     skipped: list = field(default_factory=list)    # protected by you
     critical: list = field(default_factory=list)   # protected by the program (drive, Windows, account…)
@@ -92,6 +114,12 @@ class DeletionReport:
     backups: list = field(default_factory=list)    # saved venv package lists
     handed_over: list = field(default_factory=list)  # (name, launcher) – the launcher finishes it in its own window
     not_removed: list = field(default_factory=list)  # uninstaller finished, but the program is still there
+    no_copy: list = field(default_factory=list)      # duplicates left alone: the copy that should stay is gone/changed
+    now_needed: list = field(default_factory=list)   # no longer empty / the shortcut works again – left alone
+    interrupted: list = field(default_factory=list)  # commands stopped halfway by “Stop”
+    left_running: list = field(default_factory=list)  # uninstallers we stopped waiting for
+    not_started: int = 0                             # what “Stop” left untouched
+    cancelled: bool = False
     freed: int = 0
     to_bin: bool = False
 
@@ -104,6 +132,8 @@ class DeletionContext:
     log: DeletionLog
     packages: PackageLog
     report: DeletionReport
+    done: int = 0   # paths dealt with so far and
+    total: int = 0  # all of them (for the progress text)
 
 
 # ── strategies ─────────────────────────────────────────────────────────────────
@@ -115,28 +145,98 @@ class DeletionStrategy(ABC):
         ...
 
 
+@dataclass
+class Target:
+    """One path to delete and the log line it belongs to (many files in a cache folder share the folder's line)."""
+    item: CleanupItem
+    path: str
+    size: int
+    log_path: str
+
+
 class PathStrategy(DeletionStrategy):
-    """Template method for modes that delete paths."""
+    """Template method for modes that delete paths. Works in batches: after each one it checks what is really gone
+    and writes the log, so “Stop” (or closing the window) never leaves a deletion without a trace."""
     log_how = DeletionLog.TRWALE
-    contents = False
+    batch_size = 1
 
     def run(self, items, ctx):
-        planned: list[tuple[CleanupItem, str]] = []
+        queue: list[Target] = []
         for item in items:
+            if ctx.cancel.is_set():
+                break
             self.before(item, ctx)
-            for path in self.targets(item, ctx):
-                verdict = ctx.policy.verdict(path)
-                if verdict == SafetyPolicy.USER_PROTECTED:
-                    ctx.report.skipped.append(path)
-                elif verdict == SafetyPolicy.SYSTEM:
-                    ctx.report.critical.append(path)
+            queue += self.allowed(self.targets(item, ctx), ctx)
+        if ctx.cancel.is_set():  # stopped while still preparing – nothing has been deleted yet
+            ctx.report.not_started += len(queue)
+            return
+        ctx.done, ctx.total = 0, len(queue)
+        waiting = Counter(t.log_path for t in queue)
+        gone, left = Counter(), Counter()  # bytes per log line
+        failed: set[str] = set()   # log lines with something left
+        touched: set[str] = set()  # log lines where anything was tried at all
+        while ctx.done < len(queue) and not ctx.cancel.is_set():
+            batch = queue[ctx.done:ctx.done + self.batch_size]
+            waiting.subtract(t.log_path for t in batch)
+            # already gone (e.g. together with its folder) or a duplicate whose other copy disappeared – not ours
+            safe = [t for t in batch if os.path.lexists(t.path) and self.copy_stays(t, ctx) and self.unneeded(t, ctx)]
+            self.remove([t.path for t in safe], ctx)
+            for t in safe:
+                touched.add(t.log_path)
+                rest = self.left_of(t)
+                if rest is None:
+                    ctx.report.count += 1
                 else:
-                    planned.append((item, path))
-        self.remove([p for _i, p in planned], ctx)
-        ctx.report.count += len(planned)
-        failed = [p for _i, p in planned if os.path.lexists(p)]
-        ctx.report.failed += failed
-        self.write_log(items, set(failed), ctx)
+                    (ctx.report.interrupted if ctx.cancel.is_set() else ctx.report.failed).append(t.path)
+                    failed.add(t.log_path)
+                gone[t.log_path] += t.size - (rest or 0)
+                left[t.log_path] += rest or 0
+            finished = dict.fromkeys(t.log_path for t in batch if not waiting[t.log_path])
+            self.write_log([p for p in finished if p in touched], gone, left, failed, ctx)
+            ctx.done += len(batch)
+        # stopped halfway through a folder: log the part that was deleted
+        halfway = {p for p, n in waiting.items() if n and p in touched}
+        self.write_log(sorted(halfway), gone, left, halfway, ctx)
+        ctx.report.not_started += len(queue) - ctx.done
+
+    def allowed(self, targets: list[Target], ctx: DeletionContext) -> list[Target]:
+        """The safety policy: what is protected goes to the report and the log, not to the queue."""
+        out, protected = [], []
+        for t in targets:
+            verdict = ctx.policy.verdict(t.path)
+            if verdict is None:
+                out.append(t)
+                continue
+            (ctx.report.skipped if verdict == SafetyPolicy.USER_PROTECTED else ctx.report.critical).append(t.path)
+            protected.append(t)
+        kept_lines = {t.log_path for t in out}
+        lines = dict.fromkeys(t.log_path for t in protected if t.log_path not in kept_lines)
+        ctx.log.record(self.log_how, [(self.line(p), 0) for p in lines], DeletionLog.CHRONIONE)
+        return out
+
+    @staticmethod
+    def copy_stays(t: Target, ctx: DeletionContext) -> bool:
+        """Duplicates: the copy that is supposed to stay must still be there – checked right before deleting."""
+        kept = t.item.meta.get("kept_copies")
+        if kept is None or copy_survives(t.path, t.item.size, t.item.meta.get("mtime"), kept,
+                                         t.item.meta.get("identical", True), ctx.cancel):
+            return True
+        if not ctx.cancel.is_set():
+            ctx.report.no_copy.append(t.path)
+        return False
+
+    @staticmethod
+    def unneeded(t: Target, ctx: DeletionContext) -> bool:
+        """An empty folder must still be empty, a broken shortcut still broken – also checked right before deleting."""
+        if still_unneeded(t.path, t.item.meta.get("only_if")):
+            return True
+        ctx.report.now_needed.append(t.path)
+        return False
+
+    @staticmethod
+    def left_of(t: Target) -> int | None:
+        """None = gone; otherwise how many bytes are still there (a folder can be deleted in part)."""
+        return min(t.size, tree_stats(t.path)[0]) if os.path.lexists(t.path) else None
 
     # steps overridden in subclasses
     def before(self, item: CleanupItem, ctx: DeletionContext) -> None:
@@ -144,63 +244,67 @@ class PathStrategy(DeletionStrategy):
         python = item.meta.get("freeze_python")
         if python and item.paths:
             ctx.progress(_("Zapisuję listę pakietów: {value}").format(value=item.paths[0]))
-            saved = backup_venv_packages(python, item.meta.get("project") or os.path.dirname(item.paths[0]))
+            saved = backup_venv_packages(python, item.meta.get("project") or os.path.dirname(item.paths[0]), ctx.cancel)
             if saved:
                 ctx.report.backups.append(saved)
 
-    def targets(self, item: CleanupItem, ctx: DeletionContext) -> list[str]:
-        return list(item.paths)
+    def targets(self, item: CleanupItem, ctx: DeletionContext) -> list[Target]:
+        """What to delete, each path with its own size (item.size is the total of all of them)."""
+        paths = [p for p in item.paths if os.path.lexists(p)]
+        if len(item.paths) == 1:
+            return [Target(item, p, item.size, p) for p in paths]
+        return [Target(item, p, tree_stats(p, ctx.cancel)[0], p) for p in paths]
 
     @abstractmethod
     def remove(self, paths: list[str], ctx: DeletionContext) -> None:
         ...
 
-    def write_log(self, items, failed: set, ctx: DeletionContext) -> None:
-        now = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-        protected = set(ctx.report.skipped) | set(ctx.report.critical)
-        entries = []
-        for item in items:
-            for p in item.paths:
-                status = "NIEUDANE" if p in failed else ("CHRONIONE" if p in protected else "ok")
-                entries.append(LogEntry(now, self.log_how, status, item.size,
-                                        ("zawartość: " if self.contents else "") + p))
-        ctx.log.append(entries)
+    def line(self, path: str) -> str:
+        """How the path is written in the log."""
+        return path
+
+    def write_log(self, paths, gone, left, failed: set, ctx: DeletionContext) -> None:
+        for p in paths:
+            if p not in failed:
+                status, size = DeletionLog.OK, gone[p]
+            elif gone[p]:
+                status, size = DeletionLog.CZESCIOWO, gone[p]
+            else:
+                status = DeletionLog.PRZERWANE if ctx.cancel.is_set() else DeletionLog.NIEUDANE
+                size = left[p]
+            ctx.log.record(self.log_how, [(self.line(p), size)], status)
 
 
 class RecycleBinStrategy(PathStrategy):
     """To the Recycle Bin – can be restored after a mistake."""
     log_how = DeletionLog.KOSZ
+    batch_size = 100
 
     def remove(self, paths, ctx):
         if not paths:
             return
-        ctx.report.to_bin = True
         ctypes.windll.ole32.CoInitializeEx(None, 2)
-        for i in range(0, len(paths), 100):
+        ctx.progress(_("Przenoszę do Kosza: {i}/{count}").format(i=ctx.done, count=ctx.total))
+        send_to_recycle_bin(paths)
+        for p in [p for p in paths if os.path.lexists(p)]:  # one locked file can stop a whole batch
             if ctx.cancel.is_set():
                 break
-            batch = paths[i:i + 100]
-            ctx.progress(_("Przenoszę do Kosza: {i}/{count}").format(i=i, count=len(paths)))
-            send_to_recycle_bin(batch)
-            for p in [p for p in batch if os.path.lexists(p)]:  # one locked file can stop a whole batch
-                send_to_recycle_bin([p])
+            send_to_recycle_bin([p])
+        if any(not os.path.lexists(p) for p in paths):
+            ctx.report.to_bin = True
 
 
 class PermanentStrategy(PathStrategy):
     """Permanently (when the Recycle Bin option is off)."""
 
     def remove(self, paths, ctx):
-        for n, p in enumerate(paths):
-            if ctx.cancel.is_set():
-                break
-            if n % 20 == 0:
-                ctx.progress(_("Usuwam: {n}/{count}   {p}").format(n=n, count=len(paths), p=p))
-            remove_permanent(p)
+        for p in paths:
+            ctx.progress(_("Usuwam: {n}/{count}   {p}").format(n=ctx.done, count=ctx.total, p=p))
+            remove_permanent(p, ctx.cancel)
 
 
 class ContentsStrategy(PermanentStrategy):
     """Contents of a cache/Temp folder – permanently, only things older than item.min_age days."""
-    contents = True
 
     def before(self, item, ctx):
         pass
@@ -209,67 +313,152 @@ class ContentsStrategy(PermanentStrategy):
         out = []
         for folder in item.paths:
             ctx.progress(_("Sprawdzam: {folder}").format(folder=folder))
-            out += [path for path, _size in old_children(folder, item.min_age, ctx.cancel)]
+            out += [Target(item, path, size, folder) for path, size in
+                    old_children(folder, item.min_age, ctx.cancel, item.meta.get("only"))]
         return out
+
+    def line(self, path):
+        return "zawartość: " + path
+
+
+def _tail(res: subprocess.CompletedProcess) -> str:
+    """The end of what a program printed – enough to see why it failed."""
+    return (res.stderr or res.stdout or "").strip()[-300:] or _("kod błędu {code}").format(code=res.returncode)
 
 
 class CommandStrategy(DeletionStrategy):
-    """A command of a program that knows what to remove (conda clean, docker prune, nvm uninstall, DISM…)."""
+    """A command of a program that knows what to remove (conda clean, docker prune, nvm uninstall, DISM…).
+
+    “Stop” cuts off only commands marked meta["stoppable"]; anything else (e.g. DISM changing Windows) is allowed to
+    finish, because stopping it halfway could do harm – but no further command is started."""
 
     def run(self, items, ctx):
-        for item in items:
+        for n, item in enumerate(items):
             if ctx.cancel.is_set():
+                ctx.report.not_started += len(items) - n
                 break
-            ctx.progress(_("Uruchamiam: {join}").format(join=' '.join(item.command)))
+            line = " ".join(item.command)
+            ctx.progress(_("Uruchamiam: {join}").format(join=line))
+            drive = os.environ.get("SystemDrive", "C:") + "\\"
+            before = disk_free(drive) or 0
+            status, error = DeletionLog.OK, ""
             try:
-                res = subprocess.run(item.command, capture_output=True, text=True, encoding="utf-8",
-                                     errors="replace", timeout=3600, creationflags=NO_WINDOW)
+                res = run_command(item.command, 3600, ctx.cancel,
+                                  None if item.meta.get("stoppable") else lambda: tell_waiting(item.title, ctx))
                 if res.returncode != 0:
-                    ctx.report.errors.append(f"{item.title}: {(res.stderr or res.stdout).strip()[-300:]}")
+                    status, error = DeletionLog.NIEUDANE, _tail(res)
+            except Cancelled:
+                status = DeletionLog.PRZERWANE
+                ctx.report.interrupted.append(item.title)
             except (OSError, subprocess.SubprocessError) as exc:
-                ctx.report.errors.append(f"{item.title}: {exc}")
-            ctx.report.count += 1
-        ctx.log.record(DeletionLog.POLECENIE, [(" ".join(i.command), i.size) for i in items])
+                status, error = DeletionLog.NIEUDANE, str(exc)
+            if error:
+                ctx.report.errors.append(f"{item.title}: {error}")
+            size = item.size
+            if status == DeletionLog.OK:
+                ctx.report.count += 1
+                if item.estimate:  # “up to 2 GB” is only an upper limit – log what the drive really gained
+                    size = min(size, max(0, (disk_free(drive) or 0) - before))
+            ctx.log.record(DeletionLog.POLECENIE, [(line, size)], status)
 
 
-class PipStrategy(DeletionStrategy):
-    """Uninstalling Python packages – first the list for restoring, then one pip uninstall per interpreter."""
+def tell_waiting(name: str, ctx: DeletionContext) -> None:
+    ctx.progress(_("Kończę: {name} — tego nie można bezpiecznie uciąć w połowie. Następnych już nie uruchomię.").format(
+        name=name))
+
+
+class PackageStrategy(DeletionStrategy):
+    """Template method for package managers: first the list for restoring, then one uninstall per source; what turns
+    out to be still installed is taken off the list again."""
+    label = ""
 
     def run(self, items, ctx):
-        by_python: dict[str, list] = {}
+        sources: dict[str, list] = {}
         for item in items:
-            by_python.setdefault(item.meta["python"], []).append(item.meta["pkg"])
-        for py, pkgs in by_python.items():
+            sources.setdefault(self.source(item), []).append(item)
+        for source, group in sources.items():
             if ctx.cancel.is_set():
-                break
-            ctx.progress(_("Odinstalowuję {count} pakietów Pythona…").format(count=len(pkgs)))
+                ctx.report.not_started += len(group)
+                continue
+            specs = {self.name(i): self.spec(i) for i in group}
+            removed: set[str] = set()
             try:
-                ctx.packages.record(py, [f"{p['name']}=={p['version']}" for p in pkgs])
-                res = run_python(py, ["-m", "pip", "uninstall", "-y", *[p["name"] for p in pkgs]], timeout=1800)
+                ctx.packages.record(source, list(specs.values()))
+                ctx.progress(self.working(len(group)))
+                res = self.uninstall(source, list(specs), ctx)
+                removed = set(specs) if res.returncode == 0 else self.removed_despite_error(res, list(specs))
                 if res.returncode != 0:
-                    ctx.report.errors.append("pip: " + (res.stderr or res.stdout).strip()[-300:])
+                    ctx.report.errors.append(f"{self.label}: {_tail(res)}")
             except (OSError, subprocess.SubprocessError) as exc:
-                ctx.report.errors.append(f"pip: {exc}")
-            ctx.report.count += len(pkgs)
+                ctx.report.errors.append(f"{self.label}: {exc}")
+            ctx.report.count += len(removed)
+            ctx.packages.withdraw(source, [spec for name, spec in specs.items() if name not in removed])
+
+    @abstractmethod
+    def source(self, item) -> str: ...
+
+    @abstractmethod
+    def name(self, item) -> str: ...
+
+    @abstractmethod
+    def spec(self, item) -> str: ...
+
+    @abstractmethod
+    def working(self, count: int) -> str: ...
+
+    @abstractmethod
+    def uninstall(self, source: str, names: list[str], ctx) -> subprocess.CompletedProcess: ...
+
+    def removed_despite_error(self, _res, _names) -> set[str]:
+        return set()
 
 
-class NpmStrategy(DeletionStrategy):
+class PipStrategy(PackageStrategy):
+    """Uninstalling Python packages, one pip uninstall per interpreter."""
+    label = "pip"
+
+    def source(self, item):
+        return item.meta["python"]
+
+    def name(self, item):
+        return item.meta["pkg"]["name"]
+
+    def spec(self, item):
+        return f"{item.meta['pkg']['name']}=={item.meta['pkg']['version']}"
+
+    def working(self, count):
+        return _("Odinstalowuję {count} pakietów Pythona…").format(count=count)
+
+    def uninstall(self, source, names, ctx):
+        return run_python(source, ["-m", "pip", "uninstall", "-y", *names], 1800, ctx.cancel,
+                          lambda: tell_waiting("pip", ctx))
+
+    def removed_despite_error(self, res, names):
+        """pip works one by one and says “Successfully uninstalled name-version” after each."""
+        done = {re.sub(r"[-_.]+", "-", m).lower()
+                for m in re.findall(r"Successfully uninstalled (\S+)-[^-\s]+", res.stdout or "")}
+        return {n for n in names if re.sub(r"[-_.]+", "-", n).lower() in done}
+
+
+class NpmStrategy(PackageStrategy):
     """Uninstalling global npm packages."""
+    label = "npm"
 
-    def run(self, items, ctx):
-        if not items or ctx.cancel.is_set():
-            return
-        ctx.progress(_("Odinstalowuję {count} pakietów npm…").format(count=len(items)))
-        try:
-            ctx.packages.record("npm", [f"{i.meta['npm_name']}@{i.meta['version']}" for i in items])
-            res = subprocess.run([shutil.which("npm") or "npm", "uninstall", "-g", *[i.meta["npm_name"] for i in items]],
-                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800,
-                                 creationflags=NO_WINDOW)
-            if res.returncode != 0:
-                ctx.report.errors.append("npm: " + (res.stderr or res.stdout).strip()[-300:])
-        except (OSError, subprocess.SubprocessError) as exc:
-            ctx.report.errors.append(f"npm: {exc}")
-        ctx.report.count += len(items)
+    def source(self, item):
+        return "npm"
+
+    def name(self, item):
+        return item.meta["npm_name"]
+
+    def spec(self, item):
+        return f"{item.meta['npm_name']}@{item.meta['version']}"
+
+    def working(self, count):
+        return _("Odinstalowuję {count} pakietów npm…").format(count=count)
+
+    def uninstall(self, source, names, ctx):
+        return run_command([shutil.which("npm") or "npm", "uninstall", "-g", *names], 1800, ctx.cancel,
+                           lambda: tell_waiting("npm", ctx))
 
 
 class UninstallStrategy(DeletionStrategy):
@@ -277,9 +466,9 @@ class UninstallStrategy(DeletionStrategy):
     OK_CODES = (0, 1605, 1641, 3010)  # 1605 = already uninstalled, 1641/3010 = restart required
 
     def run(self, items, ctx):
-        removed = []
-        for item in items:
+        for n, item in enumerate(items):
             if ctx.cancel.is_set():
+                ctx.report.not_started += len(items) - n
                 break
             if item.meta.get("uninstall_url"):
                 # A launcher (e.g. Steam) uninstalls in its own window and may be cancelled there – so it is
@@ -292,20 +481,22 @@ class UninstallStrategy(DeletionStrategy):
                 continue
             ctx.progress(_("Odinstalowuję: {name} — okno deinstalatora może czekać na Ciebie").format(name=item.name))
             try:
-                code = self._run(item.meta["uninstall"])
+                code = self._run(item.meta["uninstall"], ctx.cancel)
             except (OSError, subprocess.SubprocessError) as exc:
                 ctx.report.errors.append(f"{item.name}: {exc}")
+                continue
+            if code is None:
+                ctx.report.left_running.append(item.name)
                 continue
             if code not in self.OK_CODES:
                 ctx.report.errors.append(_("{name}: deinstalator zakończył się kodem {code}").format(name=item.name, code=code))
                 continue
             left = self._left_on_disk(item)
             if left is None:
-                removed.append((item.name, item.size))
+                ctx.log.record(DeletionLog.ODINSTALOWANO, [(item.name, item.size)])
                 ctx.report.count += 1
             else:
                 ctx.report.not_removed.append(item.name)
-        ctx.log.record(DeletionLog.ODINSTALOWANO, removed)
 
     @staticmethod
     def _left_on_disk(item) -> int | None:
@@ -318,9 +509,11 @@ class UninstallStrategy(DeletionStrategy):
         return left if item.size and left > item.size * 0.5 else None
 
     @staticmethod
-    def _run(command: str) -> int:
+    def _run(command: str, cancel: threading.Event) -> int | None:
+        """The exit code, or None when we stopped waiting. The uninstaller itself is never killed: half an
+        uninstalled program is worse than either – its own window has a Cancel button for that."""
         try:
-            return subprocess.run(command, timeout=7200).returncode
+            proc = subprocess.Popen(command)
         except OSError as exc:
             if getattr(exc, "winerror", None) != 740:  # 740 = the uninstaller requires administrator rights
                 raise
@@ -328,8 +521,14 @@ class UninstallStrategy(DeletionStrategy):
             ps_args = ",".join("'" + a.replace("'", "''") + "'" for a in args) or "' '"
             script = (f"$p = Start-Process -FilePath '{exe}' -ArgumentList {ps_args} -Verb RunAs -Wait -PassThru; "
                       "exit $p.ExitCode")
-            return subprocess.run(["powershell", "-NoProfile", "-Command", script], timeout=7200,
-                                  creationflags=NO_WINDOW).returncode
+            proc = subprocess.Popen(["powershell", "-NoProfile", "-Command", script], creationflags=NO_WINDOW)
+        deadline = time.monotonic() + 7200
+        while not cancel.is_set() and time.monotonic() < deadline:
+            try:
+                return proc.wait(timeout=0.3)
+            except subprocess.TimeoutExpired:
+                pass
+        return proc.poll()
 
 
 def strategy_for(mode: str, to_bin: bool) -> DeletionStrategy | None:
@@ -365,7 +564,11 @@ class DeletionService:
         free_before = {d: disk_free(d) for d in drives}
         for mode in ORDER:
             strategy = strategy_for(mode, to_bin)
-            if by_mode.get(mode) and strategy and not cancel.is_set():
-                strategy.run(by_mode[mode], ctx)
+            if by_mode.get(mode) and strategy:
+                if cancel.is_set():
+                    report.not_started += len(by_mode[mode])
+                else:
+                    strategy.run(by_mode[mode], ctx)
+        report.cancelled = cancel.is_set()
         report.freed = sum(max(0, (disk_free(d) or 0) - (free_before[d] or 0)) for d in drives)
         return report

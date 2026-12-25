@@ -76,19 +76,12 @@ TEXTS: dict[str, str] = {
     "Raporty błędów Windows": "Windows error reports",
     "Archiwum raportów o awariach.": "Archive of crash reports.",
     "Nic — Windows już je wysłał albo nie są potrzebne.": "Nothing — Windows has already sent them or doesn't need them.",
-    "Cache przeglądarki Chrome": "Chrome browser cache",
     "Zapisane kawałki stron internetowych.": "Saved pieces of websites.",
-    "Strony załadują się raz trochę wolniej. Hasła, historia i zakładki ZOSTAJĄ. Najlepiej zamknij Chrome.":
-        "Websites will load a bit slower once. Passwords, history and bookmarks STAY. Best to close Chrome first.",
-    "Cache przeglądarki Edge": "Edge browser cache",
-    "Strony załadują się raz trochę wolniej. Hasła, historia i zakładki ZOSTAJĄ. Najlepiej zamknij Edge.":
-        "Websites will load a bit slower once. Passwords, history and bookmarks STAY. Best to close Edge first.",
     "Liczę: {name}…": "Measuring: {name}…",
 
     # scanners/dev_environment.py
     "Wczytuję pakiety Pythona: {python}": "Loading Python packages: {python}",
     "nieznany błąd": "unknown error",
-    "Szukam projektów…": "Looking for projects…",
 
     # scanners/devtools.py
     "Liczę stare rozszerzenia {editor}…": "Measuring old {editor} extensions…",
@@ -316,8 +309,6 @@ TEXTS: dict[str, str] = {
     "Porównuję wygląd zdjęć: {value}/{count}": "Comparing how photos look: {value}/{count}",
 
     # scanners/space.py
-    "System Windows (rozmiar trochę zawyżony — część plików to dowiązania liczone kilka razy).":
-        "Windows system (size slightly overstated — some files are links counted several times).",
     "Nie usuwaj ręcznie. Miejsce odzyskasz w Ustawienia → System → Magazyn → Pliki tymczasowe.":
         "Don't delete by hand. Free up space in Settings → System → Storage → Temporary files.",
     "Magazyn składników Windows (kopie plików systemowych).": "Windows component store (copies of system files).",
@@ -356,6 +347,9 @@ TEXTS: dict[str, str] = {
     "Obrazy i zdjęcia.": "Pictures and photos.",
     "Sprawdź powtórzone zdjęcia w zakładce „Duplikaty”.": "Check for repeated photos in the “Duplicates” tab.",
     "Pliki OneDrive.": "OneDrive files.",
+    "UWAGA: ten deinstalator nie pyta o potwierdzenie — zacznie usuwać od razu, gdy klikniesz „Tak” w TidyScope.":
+        "WARNING: this uninstaller doesn't ask for confirmation — it starts removing as soon as you click “Yes” in "
+        "TidyScope.",
     "Pliki „tylko w chmurze” nie zajmują dysku i nie są tu liczone.":
         "“Online-only” files don't take up disk space and aren't counted here.",
     "Emulatory Androida.": "Android emulators.",
@@ -476,9 +470,6 @@ TEXTS: dict[str, str] = {
     "Karta graficzna": "Graphics card",
     "Bluetooth": "Bluetooth",
     "Inne urządzenia": "Other devices",
-    "Czytam zainstalowane sterowniki…": "Reading installed drivers…",
-    "Pytam Windows Update o nowsze sterowniki… (zwykle do minuty, potrzebny internet)":
-        "Asking Windows Update for newer drivers… (usually under a minute, needs internet)",
 
     # scanners/gpu_game_caches.py
     "Skompilowane shadery gier zapisane przez {vendor} — przyspieszają ładowanie gier.":
@@ -527,7 +518,6 @@ TEXTS: dict[str, str] = {
         "days anyway). It's removed by Windows' own Disk Cleanup.",
     "Nie da się — po usunięciu powrót do poprzedniej wersji Windows nie będzie możliwy.":
         "It can't be — once removed, going back to the previous Windows version won't be possible.",
-    "Sprawdzam magazyn składników Windows (DISM, do minuty)…": "Checking the Windows component store (DISM, up to a minute)…",
     "Stare składniki systemu Windows (WinSxS)": "Old Windows components (WinSxS)",
     "Starsze wersje plików systemowych, które Windows trzyma po aktualizacjach.":
         "Older versions of system files that Windows keeps after updates.",
@@ -695,4 +685,65 @@ TEXTS: dict[str, str] = {
         "Unneeded copy in the driver store – {size}",
     "Zbędna — nie nowsza niż zainstalowana ({version})":
         "Unnecessary – not newer than the installed one ({version})",
+    # 1.4
+    "Strony załadują się raz trochę wolniej. Hasła, historia i zakładki ZOSTAJĄ. Najlepiej zamknij {name}.":
+        "Pages will load a bit slower once. Passwords, history and bookmarks STAY. It's best to close {name} first.",
+    "Pliki, które strony (np. YouTube, dokumenty online, komunikatory) zapisały, żeby szybciej się otwierać i działać bez internetu.":
+        "Files that websites (e.g. YouTube, online documents, messengers) saved to open faster and work without the internet.",
+    "Otwórz stronę z włączonym internetem — zapisze te pliki od nowa.":
+        "Open the page with the internet on – it will save these files again.",
+    "Cache przeglądarki {name}":
+        "{name} browser cache",
+    "Aplikacja uruchomi się raz trochę wolniej i pobierze je ponownie. Konto, ustawienia i rozmowy ZOSTAJĄ. Najlepiej ją wcześniej zamknij.":
+        "The app will start a bit slower once and download them again. Your account, settings and conversations STAY. It's best to close it first.",
+    "Dane stron do pracy bez internetu ({name})":
+        "Website data for working offline ({name})",
+    "Strony pobiorą je ponownie przy następnej wizycie. Rzeczy zapisane do użycia bez internetu (np. dokumenty offline) trzeba będzie pobrać jeszcze raz — zrób to, zanim stracisz dostęp do sieci. Hasła i zakładki ZOSTAJĄ. Zamknij {name} przed czyszczeniem.":
+        "Websites will download them again on your next visit. Things saved for use without the internet (e.g. offline documents) will have to be downloaded once more – do that before you lose your connection. Passwords and bookmarks STAY. Close {name} before cleaning.",
+    "Cache aplikacji {name}":
+        "{name} app cache",
+    "Obrazki i inne pliki, które {name} pobiera z internetu i trzyma, żeby szybciej działać.":
+        "Pictures and other files that {name} downloads from the internet and keeps to work faster.",
+    "Miniatury i ikony Windows":
+        "Windows thumbnails and icons",
+    "Małe podglądy zdjęć, filmów i ikony, które Eksplorator zapisuje, żeby szybciej pokazywać foldery.":
+        "Small previews of photos and videos, and icons, that Explorer saves to show folders faster.",
+    "Eksplorator utworzy je od nowa — foldery ze zdjęciami otworzą się raz trochę wolniej. Część miejsca zwolni się dopiero po ponownym zalogowaniu do Windows.":
+        "Explorer will create them again – folders with photos will open a bit slower once. Some of the space is only freed after you sign in to Windows again.",
+    "Sprawdzam skróty…":
+        "Checking the shortcuts…",
+    "Zniknie sam skrót — i tak do niczego nie prowadzi. Jeśli program został tylko przeniesiony, utwórz nowy skrót.":
+        "Only the shortcut goes away – it leads nowhere anyway. If the program was just moved, create a new shortcut.",
+    "Pusty folder — nie ma w nim ani jednego pliku (także w podfolderach).":
+        "An empty folder – there isn't a single file in it (nor in its subfolders).",
+    "Zniknie sam folder. Niektóre programy oczekują swoich pustych folderów, ale zwykle tworzą je od nowa. Tuż przed usunięciem sprawdzę jeszcze raz, czy nadal jest pusty.":
+        "Only the folder goes away. Some programs expect their empty folders, but they usually create them again. Right before deleting I check once more that it is still empty.",
+    "Z Kosza (gdy włączona jest opcja „Usuwaj do Kosza”) — albo po prostu utwórz go ponownie.":
+        "From the Recycle Bin (when “Delete to Recycle Bin” is on) – or simply create it again.",
+    "Szukam pustych folderów: {count} elementów…  {cur}":
+        "Looking for empty folders: {count} items…  {cur}",
+    "Skrót do czegoś, czego już nie ma: {target}":
+        "A shortcut to something that is gone: {target}",
+    "Czytam sterowniki i pytam Windows Update o nowsze… (zwykle do minuty, potrzebny internet)":
+        "Reading the drivers and asking Windows Update for newer ones… (usually up to a minute, needs internet)",
+    "System Windows (bez trybu administratora rozmiar jest trochę zawyżony — pliki widoczne w kilku miejscach liczą się kilka razy).":
+        "Windows itself (without administrator mode the size is a bit too high – files visible in several places are counted several times).",
+    "Czytam spis plików dysku {drive}…":
+        "Reading the file list of drive {drive}…",
+    "Czytam spis plików dysku {drive}… {percent}%":
+        "Reading the file list of drive {drive}… {percent}%",
+    "Szukam zrzutów pamięci Windows…":
+        "Looking for Windows memory dumps…",
+    "Nic się nie zepsuje. Nie da się już tylko zbadać przyczyny tamtych awarii — jeśli właśnie szukasz powodu zawieszania się komputera, zostaw je.":
+        "Nothing breaks. You just can't look into the cause of those crashes any more – if you are trying to find out why the computer freezes, keep them.",
+    "Nie da się ich odtworzyć — nowe powstaną dopiero przy kolejnej awarii.":
+        "They can't be recreated – new ones appear only after another crash.",
+    "Zrzuty pamięci Windows po awariach":
+        "Windows memory dumps after crashes",
+    "Pełny zrzut pamięci Windows (MEMORY.DMP)":
+        "Full Windows memory dump (MEMORY.DMP)",
+    "Zapis pamięci komputera z chwili, gdy zawiesił się Windows albo sterownik (np. karty graficznej). Plików: {count}, najnowszy z {date}.":
+        "The computer's memory from the moment Windows or a driver (e.g. the graphics card's) crashed. Files: {count}, the newest from {date}.",
+    "Zmierzone {date}.":
+        "Measured {date}.",
 }

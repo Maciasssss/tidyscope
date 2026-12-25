@@ -114,7 +114,7 @@ class AdviceTest(unittest.TestCase):
 
 
 class ScanTest(unittest.TestCase):
-    def fake_ps(self, script, timeout=0):
+    def fake_ps(self, script, timeout=0, cancel=None):
         if "Win32_PnPSignedDriver" in script:
             return DRIVERS_JSON
         if "Win32_BaseBoard" in script:
@@ -126,6 +126,7 @@ class ScanTest(unittest.TestCase):
         raise AssertionError(script)
 
     def run_scan(self, offline=False):
+        drv.DRIVER_LIST.forget()
         self.offline = offline
         with mock.patch.object(drv, "run_powershell", self.fake_ps):
             return drv.scan_drivers(threading.Event(), lambda _t: None)

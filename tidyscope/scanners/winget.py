@@ -11,8 +11,8 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-from ..config import NO_WINDOW
 from ..i18n import _
+from ..utils.proc import run_command
 
 SOURCE = "winget"  # the community repository; the Microsoft Store source needs its own terms
 
@@ -51,14 +51,13 @@ def parse_upgrades(text: str) -> list[Upgrade]:
     return out
 
 
-def list_upgrades(timeout: int = 180) -> list[Upgrade]:
+def list_upgrades(timeout: int = 180, cancel=None) -> list[Upgrade]:
     """Programs with a newer version in winget. Raises RuntimeError with winget's message on failure."""
     exe = winget_exe()
     if not exe:
         raise RuntimeError(_("winget nie jest zainstalowany (aplikacja „Instalator aplikacji” ze sklepu Microsoft)."))
     try:
-        res = subprocess.run([exe, "upgrade", "--source", SOURCE, "--disable-interactivity"], capture_output=True,
-                             text=True, encoding="utf-8", errors="replace", timeout=timeout, creationflags=NO_WINDOW)
+        res = run_command([exe, "upgrade", "--source", SOURCE, "--disable-interactivity"], timeout, cancel)
     except (OSError, subprocess.SubprocessError) as exc:
         raise RuntimeError(str(exc)) from exc
     upgrades = parse_upgrades(res.stdout)
@@ -74,10 +73,10 @@ def upgrade_command(package_id: str) -> list[str]:
             "--disable-interactivity", "--accept-package-agreements"]
 
 
-def upgrade(package_id: str, timeout: int = 3600) -> tuple[bool, str]:
+def upgrade(package_id: str, timeout: int = 3600, cancel=None, on_wait=None) -> tuple[bool, str]:
+    """on_wait: an installer is never cut off halfway – after “Stop” we wait until this one finishes."""
     try:
-        res = subprocess.run(upgrade_command(package_id), capture_output=True, text=True, encoding="utf-8",
-                             errors="replace", timeout=timeout, creationflags=NO_WINDOW)
+        res = run_command(upgrade_command(package_id), timeout, cancel, on_wait)
     except (OSError, subprocess.SubprocessError) as exc:
         return False, str(exc)
     lines = (res.stdout + res.stderr).strip().splitlines()

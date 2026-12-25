@@ -3,13 +3,12 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 
-from ...config import DELETE_LOG, NO_WINDOW
-from ...history import DELETION_LOG, log_restored, read_history, recycle_bin_index, restore_from_bin
+from ...config import DELETE_LOG
+from ...history import DELETION_LOG, DeletionLog, log_restored, read_history, recycle_bin_index, restore_from_bin
 from ...i18n import _, plural
 from ...utils.format import human, shorten
-from ...utils.proc import run_python
+from ...utils.proc import run_command, run_python
 from ..listmodel import ListModel
 from .base import Tab, action, control
 
@@ -71,7 +70,7 @@ class HistoryTab(Tab):
         restorable = 0
         for n_group, when in enumerate(sorted(groups, reverse=True)):
             items = groups[when]
-            size = sum(x.get("size", 0) for _k, x in items)
+            size = sum(x.get("size", 0) for k, x in items if k == "file" and x["status"] in DeletionLog.FREED)
             n = len(items)
             g = self.list.add(when, (f"{n} {plural(n, 'pozycja', 'pozycje', 'pozycji')}", human(size) if size else "",
                                      "", ""),
@@ -98,16 +97,21 @@ class HistoryTab(Tab):
         real = path[len("zawartość: "):] if contents else path
         can, hint = False, ""
         if how == "POLECENIE":
-            label, where, state = shorten(os.path.basename(real.split(" ")[0]) + " " + " ".join(real.split(" ")[1:]),
-                                          60), "", _("Wykonane polecenie")
+            label, where = shorten(os.path.basename(real.split(" ")[0]) + " " + " ".join(real.split(" ")[1:]), 60), ""
+            state = {DeletionLog.NIEUDANE: _("Polecenie się nie udało — niczego nie doliczam do odzyskanego miejsca"),
+                     DeletionLog.PRZERWANE: _("Przerwane w trakcie")}.get(status, _("Wykonane polecenie"))
         elif how == "ODINSTALOWANO":
             label, where, state = real, "", _("Odinstalowany programem producenta")
             hint = _("Żeby go przywrócić, zainstaluj go ponownie ze strony producenta.")
         else:
             label, where = os.path.basename(real.rstrip("\\")) or real, os.path.dirname(real.rstrip("\\"))
-            if status == "NIEUDANE":
+            if status == DeletionLog.CZESCIOWO:
+                state = _("Usunięty częściowo — reszta była w użyciu albo przerwano usuwanie")
+            elif status == DeletionLog.PRZERWANE:
+                state = _("Nie usunięty — przerwano")
+            elif status == DeletionLog.NIEUDANE:
                 state = _("Nie udało się usunąć (był w użyciu)")
-            elif status == "CHRONIONE":
+            elif status == DeletionLog.CHRONIONE:
                 state = _("Pominięty — był na liście chronionych")
             elif how == "PRZYWRÓCONO":
                 state = _("Przywrócony na swoje miejsce")
@@ -181,14 +185,19 @@ class HistoryTab(Tab):
             for r in pkgs:
                 by_python.setdefault(r["python"], []).append(r["spec"])
             installed, pip_errors = 0, []
+
+            def finishing():  # half an installed package would be worse than waiting a moment
+                app.progress(_("Kończę instalować bieżące pakiety — następnych już nie zacznę."))
+
             for py, specs in by_python.items():
                 app.progress(_("Instaluję ponownie {count} pakietów ({py})…").format(count=len(specs), py=py))
+                if app.cancel_event.is_set():
+                    break
                 if py == "npm":
-                    res = subprocess.run([shutil.which("npm") or "npm", "install", "-g", *specs], capture_output=True,
-                                         text=True, encoding="utf-8", errors="replace", timeout=3600,
-                                         creationflags=NO_WINDOW)
+                    res = run_command([shutil.which("npm") or "npm", "install", "-g", *specs], 3600,
+                                      app.cancel_event, finishing)
                 else:
-                    res = run_python(py, ["-m", "pip", "install", *specs], timeout=3600)
+                    res = run_python(py, ["-m", "pip", "install", *specs], 3600, app.cancel_event, finishing)
                 if res.returncode == 0:
                     installed += len(specs)
                 else:

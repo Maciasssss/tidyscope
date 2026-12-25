@@ -5,6 +5,7 @@ import ctypes
 import os
 import subprocess
 import time
+import uuid
 from ctypes import wintypes
 
 from ..config import NO_WINDOW
@@ -68,6 +69,36 @@ def current_sid() -> str:
         except (OSError, subprocess.SubprocessError):
             _SID = ""
     return _SID
+
+
+KNOWN_FOLDER_IDS = (  # your main folders – Windows knows where they are, also after moving them (OneDrive, drive D:)
+    "{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}",  # Desktop
+    "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}",  # Documents
+    "{374DE290-123F-4565-9164-39C4925E467B}",  # Downloads
+    "{33E28130-4E1E-4676-835A-98395C3BC3BB}",  # Pictures
+    "{18989B1D-99B5-455B-841C-AB7C74E4DDFC}",  # Videos
+    "{4BD8D571-6D19-48D3-BE97-422220080E43}",  # Music
+    "{4C5C32FF-BB9D-43B0-B5B4-2D72E54EAAA4}",  # Saved Games
+    "{A52BBA46-E9E1-435F-B3D9-28DAA648C0F6}",  # OneDrive
+    "{DFDF76A2-C82A-4D63-906A-5644AC457385}",  # Public
+    "{C4AA340D-F20F-4863-AFEF-F87EF2E6BA25}",  # Public Desktop
+)
+
+
+def known_folders() -> list[str]:
+    """Where Windows keeps your main folders right now (SHGetKnownFolderPath)."""
+    shell32, ole32 = ctypes.WinDLL("shell32"), ctypes.WinDLL("ole32")
+    shell32.SHGetKnownFolderPath.argtypes = [ctypes.c_char_p, wintypes.DWORD, wintypes.HANDLE,
+                                             ctypes.POINTER(ctypes.c_void_p)]
+    shell32.SHGetKnownFolderPath.restype = ctypes.c_long
+    ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
+    out = []
+    for guid in KNOWN_FOLDER_IDS:
+        found = ctypes.c_void_p()
+        if shell32.SHGetKnownFolderPath(uuid.UUID(guid).bytes_le, 0, None, ctypes.byref(found)) == 0 and found.value:
+            out.append(ctypes.wstring_at(found.value))
+        ole32.CoTaskMemFree(found)
+    return out
 
 
 def fixed_drives() -> list[str]:

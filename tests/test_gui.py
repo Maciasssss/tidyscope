@@ -134,12 +134,13 @@ class ControllerTest(unittest.TestCase):
     def test_describe_and_views_are_json(self):
         info = self.app.describe()
         self.assertEqual([t["id"] for t in info["tabs"]],
-                         ["summary", "space", "cache", "dev", "programs", "startup", "updates", "dups", "large", "history"])
+                         ["summary", "space", "cache", "dev", "programs", "startup", "updates", "dups", "large", "clutter",
+                          "history"])
         self.assertIn("yes", info["strings"])
         self.app.flush(force=True)
         kinds = {k for k, _ in self.bridge.pushed}
         self.assertEqual(kinds, {"state", "tab"})
-        self.assertEqual(sum(1 for k, _ in self.bridge.pushed if k == "tab"), 10)
+        self.assertEqual(sum(1 for k, _ in self.bridge.pushed if k == "tab"), 11)
 
     def test_technical_columns_follow_the_option(self):
         tab = self.app.by_key["cache"]

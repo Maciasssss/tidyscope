@@ -10,7 +10,7 @@ addEventListener("unhandledrejection", (e) => window.__tsErrors.push(String(e.re
 const NS = "http://www.w3.org/2000/svg";
 // pywebview serves the page from its own local server; anywhere else (a browser preview) shows sample data
 const MOCK = /[?&]mock\b/.test(location.search) || !(location.protocol === "http:" && /^(127\.0\.0\.1|localhost)$/.test(location.hostname));
-const HUES = { summary: 265, space: 215, cache: 178, dev: 300, programs: 250, startup: 25, updates: 200, dups: 330, large: 60, history: 285 };
+const HUES = { summary: 265, space: 215, cache: 178, dev: 300, programs: 250, startup: 25, updates: 200, dups: 330, large: 60, clutter: 130, history: 285 };
 const TILE_ICONS = { startup: "startup", updates: "update", programs: "apps" };
 const DIALOG_ICONS = { question: ["q", "var(--accent-2)"], warning: ["warn", "var(--check)"], error: ["warn", "var(--careful)"],
   info: ["info", "var(--accent-2)"], done: ["ok", "var(--safe)"] };
@@ -132,7 +132,10 @@ function calm() {
   const m = (st.state && st.state.motion) || "on";
   return m === "off" || (m === "auto" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
-function applyMotion() { document.body.classList.toggle("calm", calm()); }
+function applyMotion() {
+  document.body.classList.toggle("calm", calm());
+  if (mounted && mounted.comp.wake) mounted.comp.wake();
+}
 
 /* only the selection changed: patch the stored view instead of receiving every row again */
 function applyChecks(d) {
@@ -216,6 +219,8 @@ function renderState() {
     status.textContent = s.status || "";
     status.classList.remove("flash"); void status.offsetWidth; status.classList.add("flash");
   }
+  const rel = $("#release-chip");
+  rel.hidden = !s.release; rel.textContent = s.release || "";
   $("#disk-chip").textContent = [s.disk, s.bin].filter(Boolean).join("   •   ");
   if (st.settingsOpen) renderSettings();
   if (mounted && mounted.comp && mounted.comp.onState) mounted.comp.onState(s);
@@ -234,7 +239,7 @@ function renderTab(full) {
   if (full || !mounted || mounted.tab !== v.id || mounted.kind !== kind) {
     const view = $("#view");
     view.replaceChildren();
-    const comp = kind === "summary" ? new SummaryView(view) : new ListView(view, v.id, kind);
+    const comp = kind === "summary" ? new SummaryView(view) : kind === "map" ? new MapView(view, v.id) : new ListView(view, v.id, kind);
     mounted = { tab: v.id, kind, comp };
     comp.update(v, true);
   } else {
@@ -359,7 +364,8 @@ class ListView {
     this.empty = h("div", { class: "empty", hidden: true });
     this.body.append(this.space, this.empty);
     this.dock = h("div", { class: "dock" });
-    this.card.append(this.thead, this.body, this.dock);
+    this.note = h("div", { class: "list-note", hidden: true });
+    this.card.append(this.note, this.thead, this.body, this.dock);
     this.panel = h("aside", { class: "card details closed" });
     host.append(this.card, this.panel);
     host.classList.remove("enter"); void host.offsetWidth; host.classList.add("enter");
@@ -396,6 +402,8 @@ class ListView {
     this.list = list;
     this.cols = list.columns;
     this.selectable = list.selectable;
+    this.note.hidden = !list.note;
+    if (list.note) this.note.replaceChildren(icon("history"), h("span", { text: list.note }));
     const items = [];
     for (const r of list.rows) {
       if (r.group) {
@@ -510,6 +518,7 @@ class ListView {
     el.style.cssText = `top:${i * rh + 4}px;grid-template-columns:${this.tpl}`;
     if (r.group) el.classList.add("group");
     if (r.muted) el.classList.add("muted");
+    if (r.stale) el.classList.add("stale");
     if (r.checked) el.classList.add("checked");
     if (hl.has(r.id)) el.classList.add("hl");
     if (this.selectable) {
@@ -741,6 +750,113 @@ class ListView {
   }
 }
 
+/* ───────────────────────── the disk map ───────────────────────── */
+/* rectangles as close to squares as possible (Bruls, Huizing, van Wijk: “squarified treemaps”); nodes come sorted */
+function squarify(nodes, x, y, w, hh) {
+  const total = nodes.reduce((s, n) => s + n.bytes, 0);
+  const out = [];
+  if (!(total > 0) || w <= 0 || hh <= 0) return out;
+  const k = w * hh / total;
+  let i = 0;
+  while (i < nodes.length && w > 0 && hh > 0) {
+    const side = Math.min(w, hh);
+    let sum = 0, worst = Infinity, j = i;
+    while (j < nodes.length) {                       // add to the row while its worst shape gets better
+      const s = sum + nodes[j].bytes * k, thick = s / side;
+      const last = nodes[j].bytes * k / thick, first = nodes[i].bytes * k / thick;
+      const bad = Math.max(thick / last, first / thick, last / thick, thick / first);
+      if (bad > worst) break;
+      worst = bad; sum = s; j++;
+    }
+    const thick = sum / side;
+    let at = 0;
+    for (; i < j; i++) {
+      const len = nodes[i].bytes * k / thick;
+      out.push(w >= hh ? { n: nodes[i], x, y: y + at, w: thick, h: len } : { n: nodes[i], x: x + at, y, w: len, h: thick });
+      at += len;
+    }
+    if (w >= hh) { x += thick; w -= thick; } else { y += thick; hh -= thick; }
+  }
+  return out;
+}
+class MapView extends ListView {
+  constructor(host, tab) {
+    super(host, tab, "tree");
+    this.crumbs = h("div", { class: "crumbs" });
+    this.thead.replaceWith(this.crumbs);
+    this.map = h("div", { class: "dmap" });
+    this.body.replaceWith(this.map);
+    this.map.tabIndex = 0;
+    this.map.addEventListener("click", (e) => { const id = this.idAt(e); if (id) this.pick(id, e.target.closest("[data-id]").dataset.path); });
+    this.map.addEventListener("dblclick", (e) => { const el = e.target.closest("[data-id]"); if (el && el.dataset.go) this.go(el.dataset.id); });
+    this.map.addEventListener("keydown", (e) => {
+      const up = this.data && this.data.crumbs.at(-2);
+      if (e.key === "Backspace" && up) { e.preventDefault(); this.go(up.id); }
+      if (e.key === "Enter" && this.picked && this.picked.go) { e.preventDefault(); this.go(this.picked.id); }
+    });
+    new ResizeObserver(() => this.paint()).observe(this.map);
+  }
+  saveScroll() {}
+  onState() {}
+  idAt(e) { const el = e.target.closest("[data-id]"); return el && el.dataset.id; }
+  update(v, first) {
+    this.v = v;
+    this.data = v.extra.map;
+    this.list = null;
+    if (first || v.extra.selected !== this.fromPython) this.selected = this.fromPython = v.extra.selected;
+    const c = this.data.crumbs;
+    this.crumbs.replaceChildren(
+      h("button", { class: "btn ghost small", "data-tip": t("mapUp"), disabled: c.length < 2, onclick: () => this.go(c.at(-2).id) }, icon("up")),
+      ...c.flatMap((x, i) => [i ? h("i", { class: "sep", text: "›" }) : null,
+        h("button", { class: "crumb" + (i === c.length - 1 ? " on" : ""), text: x.label, onclick: () => this.go(x.id) })]).filter(Boolean),
+      h("span", { class: "msize", text: this.data.size }), h("span", { class: "hint", text: t("mapHint") }));
+    this.renderDock();
+    this.paint();
+    if (first) this.renderDetails(null);
+  }
+  go(id) { call(this.tab, "map_go", { id }); }
+  pick(id, path) {
+    this.selected = path;
+    this.map.querySelectorAll(".sel").forEach((x) => x.classList.remove("sel"));
+    const el = [...this.map.querySelectorAll("[data-id]")].find((x) => x.dataset.path === path);
+    if (el) { el.classList.add("sel"); this.picked = { id, go: el.dataset.go }; }
+    this.showDetails(id);
+  }
+  tile(r, cls, whole) {                       // one hue; the lighter, the bigger its part of what is shown
+    const n = r.n, part = n.bytes / whole;
+    const el = h("div", { class: "mt " + cls + (n.dir ? "" : " file") + (n.path && n.path === this.selected ? " sel" : ""),
+      style: `left:${r.x}px;top:${r.y}px;width:${Math.max(0, r.w - 2)}px;height:${Math.max(0, r.h - 2)}px;--p:${Math.min(1, Math.sqrt(part)).toFixed(3)}` });
+    if (n.id) { el.dataset.id = n.id; el.dataset.path = n.path; if (n.dir) el.dataset.go = "1"; }
+    el.dataset.tip = `${n.label} — ${n.size} (${part < .01 ? "<1" : Math.round(part * 100)}%)` + (n.info ? "\n" + n.info : "");
+    if (r.w > 46 && r.h > 20) el.append(h("div", { class: "mn" }, h("b", { text: n.label }), r.w > n.label.length * 7 + 74 ? h("span", { text: n.size }) : null));
+    return el;
+  }
+  paint() {
+    if (!this.map || !this.data) return;
+    const W = this.map.clientWidth, H = this.map.clientHeight, d = this.data, HEAD = 22;
+    const frag = document.createDocumentFragment();
+    const nodes = d.rest ? [...d.tiles, d.rest] : d.tiles;
+    if (!nodes.length) { this.map.replaceChildren(h("div", { class: "note", text: t("mapEmpty") })); return; }
+    for (const r of squarify([...nodes].sort((a, b) => b.bytes - a.bytes), 0, 0, W, H)) {
+      const n = r.n, deep = n.kids && n.kids.length && r.w > 90 && r.h > 70;
+      const el = this.tile(r, n.id ? "" : "rest", d.bytes);
+      if (deep) {
+        const used = n.kids.reduce((s, k) => s + k.bytes, 0), left = n.bytes - used;
+        const kids = left > 0 ? [...n.kids, { label: t("mapOther"), bytes: left, size: "", dir: true }].sort((a, b) => b.bytes - a.bytes) : n.kids;
+        for (const k of squarify(kids, 3, HEAD, r.w - 7, r.h - HEAD - 5)) {
+          if (k.w < 4 || k.h < 4) continue;
+          const kid = this.tile(k, "in" + (k.n.id ? "" : " rest"), d.bytes);
+          if (!k.n.id) kid.dataset.tip = `${n.label} — ${k.n.label}`;
+          el.append(kid);
+        }
+        el.classList.add("deep");
+      }
+      frag.append(el);
+    }
+    this.map.replaceChildren(frag);
+  }
+}
+
 /* ───────────────────────── summary (bento + liquid orb) ───────────────────────── */
 class SummaryView {
   constructor(host) {
@@ -806,26 +922,32 @@ class SummaryView {
     this.front = svg("path", { fill: "url(#orb-g)" }, g);
     svg("circle", { cx: 150, cy: 150, r: 126, fill: "url(#orb-glow)" }, s);
     svg("circle", { cx: 150, cy: 150, r: 125.5, fill: "none", stroke: "#ffffff22", "stroke-width": 1 }, s);
-    const still = calm();
-    let tt = 0;
+    let tt = 0, last = 0;
     const lvl = (p) => 276 - 252 * p;
     const wave = (y, amp, ph, len) => {
       let d = `M 0 ${y.toFixed(1)}`;
       for (let x = 0; x <= 300; x += 6) d += ` L ${x} ${(y + Math.sin(x / len + ph) * amp).toFixed(1)}`;
       return d + " L 300 300 L 0 300 Z";
     };
-    const loop = () => {
+    const loop = (now) => {
+      this.raf = 0;
       if (!this.root.isConnected) return;
-      tt += still ? 0 : 0.03;
-      this.level += (this.targetLevel - this.level) * 0.035;
-      this.cut += (this.targetCut - this.cut) * 0.035;
+      const still = calm();
+      if (!still && now - last < 30) { this.wake(); return; }     // about 30 pictures a second is plenty for a slow wave
+      last = now;
+      tt += still ? 0 : 0.06;
+      const ease = still ? 1 : 0.07;
+      this.level += (this.targetLevel - this.level) * ease;
+      this.cut += (this.targetCut - this.cut) * ease;
       this.back.setAttribute("d", wave(lvl(this.level) - 5, 7, tt * 1.3 + 2, 33));
       this.mid.setAttribute("d", wave(lvl(this.level), 5.5, tt * 1.1 + 1, 37));
       this.front.setAttribute("d", wave(lvl(Math.max(0, this.level - this.cut)), 6, tt, 41));
-      requestAnimationFrame(loop);
+      if (!still) this.wake();                    // with animations off: one picture, then nothing until something changes
     };
-    loop();
+    this.loop = loop;
+    this.wake();
   }
+  wake() { if (!this.raf) this.raf = requestAnimationFrame(this.loop); }
   update(v) {
     const x = v.extra || {};
     const known = (x.cards || []).some((c) => c.parts);
@@ -1075,6 +1197,13 @@ function renderSettings() {
     h("div", { class: "row" }, h("span", {}),
       h("button", { class: "btn small", "data-tip": t("protectedTip"), onclick: openProtected }, icon("shield"), t("protected"))),
     h("hr"),
+    sw("check_updates", t("checkUpdates"), t("checkUpdatesTip"), s.checkUpdates),
+    h("div", { class: "row", "data-tip": t("settingsCopyTip") }, h("span", { text: t("settingsCopy") }), h("div", { class: "pair" },
+      h("button", { class: "btn small", text: t("exportSettings"), onclick: () => { closeSettings(); api.export_settings(); } }),
+      h("button", { class: "btn small", text: t("importSettings"), onclick: () => { closeSettings(); api.import_settings(); } }))),
+    h("div", { class: "row" }, h("span", { class: "note", text: "TidyScope " + (s.version || "") }),
+      h("button", { class: "btn small", "data-tip": t("copyReportTip"), text: t("copyReport"), onclick: async () => { copyText(await api.report()); toast(t("reportCopied")); } })),
+    h("hr"),
     s.admin ? h("span", { class: "admin-ok" }, icon("ok"), t("adminMode"))
       : h("button", { class: "btn small", "data-tip": t("runAdminTip"), onclick: () => { closeSettings(); api.admin(); } }, icon("bolt"), t("runAdmin")));
   if (settingsEl) settingsEl.replaceWith(el); else document.body.append(el);
@@ -1085,6 +1214,7 @@ function renderSettings() {
 function bindGlobal() {
   bindTooltips();
   $("#settings-btn").addEventListener("click", (e) => { e.stopPropagation(); toggleSettings(); });
+  $("#release-chip").addEventListener("click", () => api.open_release());
   $("#cancel-btn").addEventListener("click", () => api.cancel());
   $("#intro").addEventListener("click", (e) => e.currentTarget.classList.toggle("open"));
   const input = $("#search-input");
@@ -1118,8 +1248,8 @@ function bindGlobal() {
     else if (e.key === "F5") { e.preventDefault(); call(st.current, "refresh"); }
     else if (e.key === "Escape") { closeMenu(); closeSettings(); }
     else if (e.key === "Delete" && !typing) { e.preventDefault(); call(st.current, "primary"); }
-    else if ((e.ctrlKey || e.metaKey) && /^[1-9]$/.test(e.key)) {
-      const tab = st.info.tabs[+e.key - 1]; if (tab) { e.preventDefault(); switchTab(tab.id, true); }
+    else if ((e.ctrlKey || e.metaKey) && /^[0-9]$/.test(e.key)) {
+      const tab = st.info.tabs[(+e.key || 10) - 1]; if (tab) { e.preventDefault(); switchTab(tab.id, true); }
     }
   });
   addEventListener("resize", () => { movePill(); });
@@ -1127,7 +1257,7 @@ function bindGlobal() {
 
 /* ───────────────────────── preview without Python (?mock) ───────────────────────── */
 class MockApi {
-  constructor() { this.q = []; this.waiters = []; this.data = mockData(); this.ids = 0; }
+  constructor() { this.q = []; this.waiters = []; this.data = mockData(); this.data.tree = this.data.tabs.space.extra; this.ids = 0; }
   push(kind, data) { this.q.push({ kind, data }); const w = this.waiters.shift(); if (w) w(); }
   async init() { setTimeout(() => this.flush(), 30); return this.data.describe; }
   async poll() {
@@ -1154,6 +1284,11 @@ class MockApi {
       if (action === "filter") v.list.filter = p.text;
       this.resum(v);
     }
+    if (tab === "space" && action === "set" && p.id === "view") {
+      const sp = this.data.tabs.space, c = sp.controls.map((x) => (x.id === "view" ? { ...x, value: p.value } : x));
+      this.data.tabs.space = { ...sp, controls: c, kind: p.value === "map" ? "map" : "tree", extra: p.value === "map" ? mockMap("C:\\") : this.data.tree };
+    }
+    if (tab === "space" && action === "map_go") this.data.tabs.space = { ...v, extra: mockMap(p.id) };
     if (tab === "space" && action === "open") {
       const walk = (n) => { if (n.id === p.id) n.open = p.value; (n.kids || []).forEach(walk); };
       walk(v.extra.root);
@@ -1191,10 +1326,13 @@ class MockApi {
   cancel() {}
   async protected() { return { paths: ["C:\\Users\\you\\Projekty\\ważne"], packages: ["numpy"] }; }
   async protected_change() { return this.protected(); }
-  empty_bin() {} admin() {} scan_all() {}
+  empty_bin() {} admin() {} scan_all() {} open_release() {} export_settings() {} import_settings() {}
+  async report() { return "TidyScope 1.4.0"; }
 }
 function mockData() {
-  const strings = {
+  const strings = { checkUpdates: "Sprawdzaj nowe wersje", settingsCopy: "Kopia ustawień", exportSettings: "Zapisz…", importSettings: "Wczytaj…",
+    copyReport: "Kopiuj raport", reportCopied: "Raport skopiowany. Przejrzyj go, zanim komuś wyślesz.", mapUp: "Folder wyżej",
+    mapHint: "Kliknij, żeby zobaczyć szczegóły; kliknij dwukrotnie, żeby wejść głębiej.", mapOther: "pliki i mniejsze foldery", mapEmpty: "Ten folder jest pusty.",
     windowTitle: "TidyScope — porządki na dysku", risks: { safe: "Bezpieczne", check: "Sprawdź", careful: "Ostrożnie", protected: "Chronione" },
     search: "Szukaj na liście:", searchTip: "Wpisz fragment nazwy, folderu albo opisu (skrót: Ctrl+F).", clearSearch: "Wyczyść wyszukiwanie",
     settings: "Ustawienia", language: "Język", recycle: "Usuwaj do Kosza", recycleTip: "Włączone: usunięte pliki trafiają do Kosza.",
@@ -1214,7 +1352,7 @@ function mockData() {
   };
   const tabs = [["summary", "Podsumowanie", "home"], ["space", "Gdzie jest miejsce", "space"], ["cache", "Cache i narzędzia", "cache"], ["dev", "Programowanie", "code"],
     ["programs", "Programy i gry", "apps"], ["startup", "Autostart", "startup"], ["updates", "Aktualizacje", "update"], ["dups", "Duplikaty", "dups"],
-    ["large", "Największe pliki", "large"], ["history", "Historia", "history"]].map(([id, title, ic]) => ({ id, title, icon: ic }));
+    ["large", "Największe pliki", "large"], ["clutter", "Puste foldery i skróty", "clutter"], ["history", "Historia", "history"]].map(([id, title, ic]) => ({ id, title, icon: ic }));
   const GB = 1024 ** 3;
   const cols = (titles) => titles.map(([title, width, align, tip], i) => ({ title, width, align, tip: tip || "", tech: false, index: i }));
   let n = 0;
@@ -1272,7 +1410,8 @@ function mockData() {
           tiles: [{ key: "startup", title: "Autostart", value: "5 / 37", note: "startuje samo — 3 można wyłączyć bez usuwania" },
             { key: "updates", title: "Aktualizacje", value: "30", note: "programów ma nowszą wersję; sterowniki w Windows Update: 2" },
             { key: "programs", title: "Pozostałości", value: "23", note: "folderów po odinstalowanych programach · 4,9 GB" }] } }),
-      space: view("space", "tree", { controls: [{ kind: "folder", id: "space", label: "Folder:", value: "C:\\", button: "Wybierz…" }, { kind: "button", id: "refresh", text: "Policz", primary: true }],
+      space: view("space", "tree", { controls: [{ kind: "folder", id: "space", label: "Folder:", value: "C:\\", button: "Wybierz…" }, { kind: "button", id: "refresh", text: "Policz", primary: true },
+        { kind: "segments", id: "view", value: "list", options: [{ value: "list", label: "Lista" }, { value: "map", label: "Mapa" }] }],
         actions: [{ id: "explore_selected", text: "Pokaż w Eksploratorze" }, { id: "delete", text: "Usuń do Kosza…", primary: true }],
         extra: { columns: [{ title: "Folder / plik", align: "w", width: 440 }, { title: "Rozmiar", align: "e", width: 100 }, { title: "Udział", align: "e", width: 75 },
           { title: "Plików", align: "e", width: 95 }, { title: "Co to jest", align: "w", width: 500 }], root, empty: "", selected: "s1" } }),
@@ -1294,6 +1433,18 @@ function mockData() {
   };
 }
 
+function mockMap(id) {
+  const gb = (n) => n.toFixed(1).replace(".", ",") + " GB";
+  const node = (label, n, kids, info) => ({ id: label, path: "C:\\" + label, label, bytes: n, size: gb(n), dir: !/\./.test(label), expandable: !!kids, info: info || "",
+    kids: (kids || []).map(([l, b]) => ({ id: label + "|" + l, path: "C:\\" + label + "\\" + l, label: l, bytes: b, size: gb(b), dir: true })) });
+  const tiles = [node("Program Files (x86)", 303, [["Steam", 262], ["Overwolf", 9], ["Microsoft", 8], ["Epic Games", 7], ["Windows Kits", 5]], "Zainstalowane programy (32-bitowe)"),
+    node("Users", 301, [["you", 298], ["Public", 1.5]], "Foldery kont użytkowników"), node("Windows", 68, [["WinSxS", 21], ["System32", 19], ["Installer", 8], ["SysWOW64", 5]], "System Windows"),
+    node("Program Files", 28, [["Docker", 4], ["Adobe", 9], ["Git", 1], ["NVIDIA Corporation", 6]]), node("ProgramData", 21.6, [["Package Cache", 9], ["Microsoft", 7]]),
+    node("pagefile.sys", 14), node("hiberfil.sys", 12.7), node("swapfile.sys", .3)];
+  const bytes = tiles.reduce((s, x) => s + x.bytes, 0) + 2;
+  return { selected: null, map: { id, crumbs: id === "C:\\" ? [{ id: "C:\\", label: "C:\\" }] : [{ id: "C:\\", label: "C:\\" }, { id, label: id.split("|").pop() }], bytes, size: gb(bytes), tiles,
+    rest: { label: "pozostałe, mniejsze", bytes: 2, size: gb(2) } } };
+}
 function mockUpdates(view, cols, show) {
   const ucols = cols([["Program / urządzenie", 330, "w"], ["Stan", 400, "w"], ["Wersja", 170, "w"], ["Data", 105, "w"]]);
   const e = (id, label, tone, status, ver, date, checkable) => ({ id, label, values: [status, ver || "—", date || "—"], tone, checkable: !!checkable, checked: false });

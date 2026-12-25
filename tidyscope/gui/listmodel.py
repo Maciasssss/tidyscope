@@ -14,6 +14,8 @@ from ..models import RISKS, RISK_TIP
 from ..settings import SETTINGS
 from ..utils.format import human
 
+STALE_FIELDS = ("title", "size", "risk", "what", "effect", "restore", "last_used", "never_used", "used_how", "estimate",
+                "tone", "status", "advice", "paths")  # what a remembered row keeps – nothing that could be run
 TECH = "tech"  # third element of a details line: shown only with “Technical details” switched on
 
 
@@ -69,6 +71,8 @@ class ListModel:
         self.selected: str | None = None
         self._sort_desc: dict[int, bool] = {}
         self._next = 0
+        self.stale: set[str] = set()  # rows remembered from the previous scan: to look at, never to delete
+        self.note = ""                # a line above the list, e.g. when the remembered rows were found
         self.version = 0  # bumped on every change – the window redraws only when it moved
         self.shape = 0    # bumped when rows, order, search or texts change (not when only the selection does)
 
@@ -144,8 +148,54 @@ class ListModel:
         self.opened.clear()
         self.top.clear()
         self.checked.clear()
+        self.stale.clear()
+        self.note = ""
         self.selected = None
         self.touch()
+
+    # ── the previous scan ──
+    def dump(self) -> list:
+        """The rows as plain data, for gui/results.py."""
+        def one(iid):
+            d = self.rows[iid]
+            data = {k: d[k] for k in STALE_FIELDS if d.get(k) is not None}
+            data["paths"] = [str(p) for p in (d.get("paths") or [])[:20]]
+            if "risk_orig" in d:
+                data["risk"] = d["risk_orig"]
+            shift = 1 if self.risk else 0  # add() puts the risk column back itself
+            keys = d["keys"]
+            return {"label": self.labels[iid], "values": self.values[iid][shift:], "data": data,
+                    "keys": [keys[0], *keys[1 + shift:]], "group": iid in self.groups, "open": iid in self.opened,
+                    "muted": iid in self.muted, "kids": [one(k) for k in self.kids[iid]]}
+
+        return [one(iid) for iid in self.top if iid not in self.stale]
+
+    def load(self, rows: list) -> None:
+        """Shows what dump() saved. The rows are locked: they only tell what was there the last time."""
+        self.clear()
+
+        def put(row, parent=""):
+            tags = [t for t in ("group", "muted") if row.get(t)]
+            iid = self.add(row["label"], row["values"], {**row["data"], "stale": True, "mode": "info"}, parent=parent,
+                           checkable=False, tags=tags, keys=tuple(row["keys"]), open=bool(row.get("open")))
+            self.stale.add(iid)
+            for kid in row.get("kids") or []:
+                put(kid, iid)
+
+        for row in rows:
+            put(row)
+
+    def drop_stale(self) -> None:
+        for iid in list(self.stale):
+            if iid in self.rows:
+                self.remove(iid)
+        self.stale.clear()
+        self.set_note("")
+
+    def set_note(self, text: str) -> None:
+        if text != self.note:
+            self.note = text
+            self.touch()
 
     def remove(self, iid):
         for child in list(self.kids.get(iid, [])):
@@ -156,6 +206,7 @@ class ListModel:
         for store in (self.rows, self.labels, self.values, self.kids):
             store.pop(iid, None)
         self.groups.discard(iid)
+        self.stale.discard(iid)
         self.checked.discard(iid)
         self.opened.discard(iid)
         if iid in self.top:
@@ -320,6 +371,8 @@ class ListModel:
             out["kids"] = [self._row(k) for k in self.kids[iid]]
         if iid in self.muted:
             out["muted"] = True
+        if iid in self.stale:
+            out["stale"] = True
         if d.get("tone"):  # a coloured state dot next to the first value (lists without the risk column)
             out["tone"] = d["tone"]
         return out
@@ -331,5 +384,5 @@ class ListModel:
             empty = _("Nic nie pasuje do „{strip}”.").format(strip=self.filter_text)
         return {"columns": self.columns, "risk": self.risk, "selectAll": self.select_all and self.selectable,
                 "selectable": self.selectable, "rows": [self._row(i) for i in top], "empty": empty,
-                "summary": self.summary(), "filter": self.filter_text, "selected": self.selected,
+                "summary": self.summary(), "filter": self.filter_text, "selected": self.selected, "note": self.note,
                 "total": len(self.top)}

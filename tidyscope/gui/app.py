@@ -12,19 +12,21 @@ import queue
 import shutil
 import subprocess
 import threading
-import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Callable, Protocol
 
-from .. import i18n, restore_point
-from ..config import APP_DIR, APP_NAME, launch_args
+from .. import errorlog, i18n, releases, restore_point, support
+from ..config import APP_DIR, APP_NAME, ERROR_LOG, VERSION, launch_args
 from ..deletion import DeletionService
 from ..i18n import LANGUAGES, _
 from ..models import CleanupItem, Mode
 from ..settings import SETTINGS
 from ..utils.format import human, shorten
+from ..utils.proc import Cancelled
+from ..utils.scan_cache import SlowMeasure
 from ..utils.winapi import is_admin, recycle_bin_info
 from .confirm import deletion_question, deletion_report
+from .results import ResultStore
 
 MOTION = ("on", "auto", "off")  # animations: always / like Windows / never
 SCAN_ALL = ("cache", "dev", "programs", "startup")  # what “Scan everything” scans (all at the same time)
@@ -39,12 +41,13 @@ class Bridge(Protocol):
     def inform(self, text: str, icon: str = "info") -> None: ...
     def pick_folder(self, title: str, initial: str = "") -> str | None: ...
     def pick_file(self, title: str, filters: tuple = ()) -> str | None: ...
+    def save_file(self, title: str, name: str) -> str | None: ...
     def hwnd(self) -> int: ...
     def close(self) -> None: ...
 
 
 class App:
-    def __init__(self, bridge: Bridge, start_scan: bool = True):
+    def __init__(self, bridge: Bridge, start_scan: bool = True, results: ResultStore | None = None):
         from .tabs import make_tabs  # the tabs import the app module's helpers
 
         self.bridge = bridge
@@ -56,6 +59,9 @@ class App:
         self.recycle = bool(SETTINGS.data.get("recycle", True))
         self.detailed = bool(SETTINGS.data.get("detailed", False))  # “Technical details” – off = simple view
         self.motion = SETTINGS.data.get("motion", "on") if SETTINGS.data.get("motion") in MOTION else "on"
+        self.check_updates = bool(SETTINGS.data.get("check_updates", True))
+        self.release: releases.Release | None = None  # a newer TidyScope, when there is one
+        self._keep_imported = False  # imported settings wait for a restart – closing must not overwrite them
         self.admin = is_admin()
         self.disk_usage = None
         self.disk_text = self.bin_text = ""
@@ -68,18 +74,51 @@ class App:
         self.tabs = make_tabs(self)
         self.by_key = {t.key: t for t in self.tabs}
         self.current = self.tabs[0].key
+        self.results = results  # the lists of the previous scan (None = don't remember them)
+        for tab in self.tabs:
+            before = results.get(tab.key) if results and getattr(tab, "remembers", False) else None
+            if before:
+                self._show_previous(tab, *before)
         self._start_scan = start_scan
+
+    @staticmethod
+    def _show_previous(tab, when: float, rows: list):
+        try:
+            tab.show_previous(when, rows)
+        except Exception as exc:  # noqa: BLE001 – a damaged file must not stop the program from starting
+            errorlog.note(f"showing the previous results of the {tab.key} tab", exc)
+            tab.list.clear()
+
+    def remember(self, key: str, rows: list):
+        if self.results is not None:  # in the background: the file has a few hundred KB
+            threading.Thread(target=self.results.put, args=(key, rows), daemon=True).start()
 
     # ── the UI thread ──
     def start(self):
         """Runs the dispatcher (the UI thread) in the background; returns at once."""
         threading.Thread(target=self._loop, name="tidyscope-ui", daemon=True).start()
         self.refresh_disk_info()
+        self.post(self._settings_notice)
         if self._start_scan:
             self.post(self.scan_all)
+            self.look_for_release()
 
     def stop(self):
         self._stop = True
+
+    def _settings_notice(self):
+        """The settings file was damaged (e.g. by a power cut) – never pretend nothing happened."""
+        problem, SETTINGS.problem = SETTINGS.problem, None
+        if problem == SETTINGS.RESTORED:
+            self.bridge.inform(_("Plik ustawień był uszkodzony (np. przez nagłe wyłączenie komputera). Wczytałem jego "
+                                 "poprzednią kopię, więc prawie nic nie przepadło.\n\nSprawdź tylko, czy ostatnio "
+                                 "dodane rzeczy są w oknie „Chronione…”."), "warning")
+        elif problem == SETTINGS.LOST:
+            self.bridge.inform(_("Plik ustawień był uszkodzony i nie mam jego kopii, więc zaczynam od ustawień "
+                                 "domyślnych.\n\nWAŻNE: lista „Chronione…” jest teraz pusta — dodaj do niej swoje "
+                                 "foldery, zanim zaczniesz sprzątać. Usługi wyłączone wcześniej w TidyScope włączysz "
+                                 "w Windows (services.msc).\n\nUszkodzony plik zachowałem jako {name}.").format(
+                                     name=SETTINGS.damaged.name), "warning")
 
     def post(self, fn: Callable, *args):
         self._calls.put((fn, args))
@@ -113,9 +152,8 @@ class App:
             try:
                 fn(*args)
             except Exception as exc:  # noqa: BLE001
-                traceback.print_exc()
-                self.bridge.inform(_("Błąd programu:\n\n") + "".join(
-                    traceback.format_exception(type(exc), exc, exc.__traceback__))[-2000:], "error")
+                errorlog.report("the window's action failed", exc)
+                self.bridge.inform(self._error_text(exc), "error")
             if self._calls.empty():
                 self.flush()
 
@@ -151,7 +189,71 @@ class App:
                 "recycle": self.recycle, "detailed": self.detailed, "motion": self.motion,
                 "disk": self.disk_text, "bin": self.bin_text,
                 "usage": [self.disk_usage.used, self.disk_usage.free, self.disk_usage.total] if self.disk_usage else None,
-                "current": self.current}
+                "current": self.current, "checkUpdates": self.check_updates, "version": VERSION,
+                "release": _("Nowa wersja: {version}").format(version=self.release.version) if self.release else ""}
+
+    # ── a newer version, the report, a copy of the settings ──
+    def look_for_release(self):
+        if not self.check_updates:
+            return
+
+        def work():
+            found = releases.newer_release()
+            if found:
+                self.post(self._release_found, found)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _release_found(self, release):
+        self.release = release
+
+    def open_release(self):
+        if self.release and self.bridge.ask(_(
+                "Jest nowa wersja TidyScope: {version} (masz {current}).\n\nOtworzyć jej stronę w przeglądarce? Tam "
+                "przeczytasz, co się zmieniło, i pobierzesz nowy plik. TidyScope niczego nie pobiera sam.").format(
+                    version=self.release.version, current=VERSION)):
+            os.startfile(self.release.url)
+
+    def report_text(self) -> str:
+        return support.build_report(self.admin, i18n.LANG)
+
+    def export_settings(self):
+        path = self.bridge.save_file(_("Zapisz kopię ustawień"), "TidyScope-ustawienia.json")
+        if not path:
+            return
+        for tab in self.tabs:
+            tab.save_state()
+        try:
+            SETTINGS.export_to(path)
+        except OSError as exc:
+            self.bridge.inform(_("Nie udało się zapisać kopii ustawień:\n{exc}").format(exc=exc), "error")
+            return
+        self.set_status(_("Zapisano kopię ustawień: {path}").format(path=path))
+
+    def import_settings(self):
+        path = self.bridge.pick_file(_("Wczytaj kopię ustawień"), ("JSON (*.json)",))
+        if not path:
+            return
+        try:
+            added = SETTINGS.import_from(path)
+        except ValueError:
+            self.bridge.inform(_("To nie jest kopia ustawień TidyScope."), "error")
+            return
+        self._keep_imported = True
+        self.recycle = bool(SETTINGS.data.get("recycle", True))
+        self.detailed = bool(SETTINGS.data.get("detailed", False))
+        self.check_updates = bool(SETTINGS.data.get("check_updates", True))
+        self.motion = SETTINGS.data.get("motion") if SETTINGS.data.get("motion") in MOTION else "on"
+        self.refresh_protection()
+        for tab in self.tabs:
+            tab.touch()
+        text = _("Wczytano ustawienia. Nowych pozycji na liście „Chronione…”: {added}. Usuwanie do Kosza: {recycle}.").format(
+            added=added, recycle=_("włączone") if self.recycle else _("WYŁĄCZONE — pliki będą usuwane na zawsze"))
+        if self.busy:
+            self.bridge.inform(text + "\n\n" + _("Foldery, filtry i język zadziałają po ponownym uruchomieniu programu."))
+        elif self.bridge.ask(text + "\n\n" + _("Foldery, filtry i język zadziałają po ponownym uruchomieniu programu. "
+                                               "Uruchomić go teraz ponownie?")):
+            self.restart()
 
     # ── settings the window changes ──
     def set_option(self, name: str, value):
@@ -163,6 +265,11 @@ class App:
             SETTINGS.data["detailed"] = self.detailed
             for t in self.tabs:
                 t.touch()
+        elif name == "check_updates":
+            self.check_updates = bool(value)
+            SETTINGS.data["check_updates"] = self.check_updates
+            self.release = self.release if self.check_updates else None
+            self.look_for_release()
         elif name == "motion" and value in MOTION:
             self.motion = value
             SETTINGS.data["motion"] = value
@@ -190,7 +297,7 @@ class App:
 
     def save_settings(self):
         SETTINGS.data["recycle"] = self.recycle
-        for tab in self.tabs:
+        for tab in () if self._keep_imported else self.tabs:
             tab.save_state()
         SETTINGS.save()
 
@@ -218,11 +325,12 @@ class App:
 
     def on_close(self):
         self.cancel_event.set()
+        SlowMeasure.stop_all()
         # Closing must always work – an error while saving settings must not keep the program open.
         try:
             self.save_settings()
-        except Exception:  # noqa: BLE001
-            traceback.print_exc()
+        except Exception as exc:  # noqa: BLE001
+            errorlog.report("closing the window", exc)
         self.stop()
 
     # ── protected ──
@@ -299,8 +407,9 @@ class App:
 
         self.run_task(_("Tworzę punkt przywracania systemu…"), restore_point.create, done)
 
-    def run_task(self, title: str, work, done, critical=False):
-        """critical=True: deleting/uninstalling – when the window is closed, the program asks whether to stop."""
+    def run_task(self, title: str, work, done, critical=False, failed=None):
+        """critical=True: deleting/uninstalling – when the window is closed, the program asks whether to stop.
+        failed(exc): called after an unexpected error (which is also shown and written to the error file)."""
         if self.busy:
             self.bridge.inform(BUSY_TEXT)
             return
@@ -309,17 +418,25 @@ class App:
         self.task_critical = critical
         self.cancel_event.clear()
         self._progress = title
+        errors_before = errorlog.count()
 
         def runner():
             try:
                 result = work()
-            except Exception as exc:  # noqa: BLE001
-                traceback.print_exc()
+            except Cancelled as exc:  # stopped before there was anything to show
                 self.post(self._task_finished)
+                if failed is not None:
+                    self.post(failed, exc)
+            except Exception as exc:  # noqa: BLE001
+                errorlog.report(f"background task: {title}", exc)
+                self.post(self._task_finished)
+                if failed is not None:
+                    self.post(failed, exc)
                 self.post(self._task_failed, exc)
             else:
                 self.post(self._task_finished)
                 self.post(done, result)
+                self.post(self._note_errors, errors_before)
 
         threading.Thread(target=runner, daemon=True).start()
 
@@ -328,14 +445,26 @@ class App:
         self.status = _("Przerwano — pokazuję to, co zdążyłem znaleźć.") if self.cancel_event.is_set() else _("Gotowe.")
         self.by_key["summary"].touch()
 
+    def _note_errors(self, before: int):
+        """Something was skipped because of an error – the result is shown, but not silently."""
+        if errorlog.count() > before:
+            self.status += "  " + _("Części miejsc nie udało się sprawdzić — szczegóły w pliku {name}.").format(
+                name=ERROR_LOG.name)
+
+    @staticmethod
+    def _error_text(exc) -> str:
+        return _("Wystąpił błąd:\n\n{exc}").format(exc=f"{type(exc).__name__}: {exc}") + "\n\n" + _(
+            "Szczegóły zapisałem w pliku {name} (obok ustawień programu).").format(name=ERROR_LOG.name)
+
     def _task_failed(self, exc):
         self.status = _("Wystąpił błąd.")
-        self.bridge.inform(_("Wystąpił błąd:\n\n{exc}").format(exc=exc), "error")
+        self.bridge.inform(self._error_text(exc), "error")
 
     def cancel(self):
-        if self.busy:
+        """“Stop”. Called straight from the window's thread, so it works also while the UI thread is busy."""
+        if self.busy and not self.cancel_event.is_set():
+            self._progress = _("Przerywam…")  # first the text: the task may answer the event with its own
             self.cancel_event.set()
-            self._progress = _("Przerywam…")
 
     def scan_all(self):
         """“Scan everything”: the tabs in SCAN_ALL scan at the same time (Composite: one task made of several
@@ -354,16 +483,30 @@ class App:
 
         def work():
             with ThreadPoolExecutor(max_workers=len(jobs) or 1) as pool:
+                broken = []
                 running = {pool.submit(tab.scan, params, cancel, progress): tab for tab, params in jobs}
                 for job in as_completed(running):
+                    tab = running[job]
                     try:
                         result = job.result()
-                    except Exception:  # noqa: BLE001 – one tab failing must not hide the others' results
-                        traceback.print_exc()
+                    except Cancelled as exc:
+                        self.post(tab.scan_failed, exc)
                         continue
-                    self.post(running[job].show, result)
+                    except Exception as exc:  # noqa: BLE001 – one tab failing must not hide the others' results
+                        errorlog.report(f"“Scan everything”: the {tab.key} tab", exc)
+                        self.post(tab.scan_failed, exc)
+                        broken.append(tab.title)
+                        continue
+                    self.post(tab.finish_scan, result)
+            return broken
 
-        self.run_task(_("Skanuję wszystko naraz…"), work, lambda _result: None)
+        def done(broken):
+            if broken:
+                self.bridge.inform(_("Nie udało się sprawdzić: {names}.\n\nPozostałe zakładki są gotowe. Szczegóły "
+                                     "błędu zapisałem w pliku {name}.").format(names=", ".join(broken),
+                                                                              name=ERROR_LOG.name), "error")
+
+        self.run_task(_("Skanuję wszystko naraz…"), work, done)
         self.by_key["summary"].touch()
 
     # ── drive and Recycle Bin ──
@@ -399,7 +542,7 @@ class App:
         if self.busy:  # check first, before asking for consent
             self.bridge.inform(BUSY_TEXT)
             return
-        rows = [r for r in rows if r.get("mode") != "info" and
+        rows = [r for r in rows if r.get("mode") != "info" and not r.get("stale") and
                 (r.get("paths") or r.get("mode") in Mode.WITHOUT_PATHS)]
         if not rows:
             self.bridge.inform(_("Najpierw zaznacz, co chcesz usunąć (kliknij w kwadracik przy pozycji)."))
@@ -417,6 +560,7 @@ class App:
             after(res)
 
         def start():
+            SlowMeasure.stop_all()  # e.g. DISM must not analyse and clean at the same time
             self.run_task(_("Usuwam…"), lambda: self.deletion.delete(
                 [CleanupItem.from_row(r) for r in rows], to_bin, self.cancel_event, self.progress), done, critical=True)
 

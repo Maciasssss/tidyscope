@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ctypes
+import fnmatch
 import hashlib
 import os
 import shutil
@@ -49,6 +50,11 @@ def is_link(entry: os.DirEntry) -> bool:
         return entry.is_symlink() or bool(getattr(entry, "is_junction", lambda: False)())
     except OSError:
         return True
+
+
+def is_link_path(path: str) -> bool:
+    """A symbolic link or a junction (a folder that really is somewhere else)."""
+    return os.path.islink(path) or bool(getattr(os.path, "isjunction", lambda _p: False)(path))
 
 
 def is_cloud_only(st: os.stat_result) -> bool:
@@ -104,13 +110,16 @@ def dir_size(path, cancel: threading.Event | None = None) -> int:
     return tree_stats(path, cancel)[0]
 
 
-def old_children(folder: str, min_age_days: float, cancel=None) -> list[tuple[str, int]]:
-    """Folder entries (path, size) where nothing has changed for min_age_days days."""
+def old_children(folder: str, min_age_days: float, cancel=None, only=None) -> list[tuple[str, int]]:
+    """Folder entries (path, size) where nothing has changed for min_age_days days.
+    only – name patterns (e.g. "*.dmp"): then just the matching FILES, never folders."""
     cutoff = time.time() - min_age_days * 86400
     out = []
     try:
         with os.scandir(folder) as it:
-            entries = list(it)
+            entries = [e for e in it if only is None or (
+                any(fnmatch.fnmatch(e.name.lower(), pattern.lower()) for pattern in only)
+                and e.is_file(follow_symlinks=False))]
     except OSError:
         return out
     for e in entries:
@@ -120,6 +129,23 @@ def old_children(folder: str, min_age_days: float, cancel=None) -> list[tuple[st
         if min_age_days <= 0 or newest < cutoff:
             out.append((e.path, size))
     return out
+
+
+def is_empty_tree(folder: str) -> bool:
+    """A real folder without a single file or link inside, also in its subfolders. Unreadable = not empty."""
+    if is_link_path(folder) or not os.path.isdir(folder):
+        return False
+    stack = [folder]
+    while stack:
+        try:
+            with os.scandir(stack.pop()) as it:
+                for e in it:
+                    if is_link(e) or not e.is_dir(follow_symlinks=False):
+                        return False
+                    stack.append(e.path)
+        except OSError:
+            return False
+    return True
 
 
 def newest_mtime(folder: str, exclude=()) -> float:
